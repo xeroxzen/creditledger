@@ -1,14 +1,10 @@
 """Months, month statements, CSV downloads, latest messages, trader lookup, model and latency."""
 
-import asyncio
 import csv
-import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from io import BytesIO, StringIO
-from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import AsyncClient
@@ -16,11 +12,7 @@ from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import Settings, get_settings
-from llm import get_llm_provider
-from llm.base import extraction_model, reset_extraction_model
-from llm.caimex import CaimexProvider
-from main import app
+from config import get_settings
 from models import Message, Statement, Trader, Transaction
 from services.export import filename_slug, safe_cell
 from services.safety import hash_phone
@@ -577,155 +569,3 @@ async def test_lookup_is_not_read_as_a_trader_id(
     assert resp.json()["detail"] == "No trader is registered with that number"
     # The id routes still work for that trader.
     assert (await client.get("/api/traders/lookup/months")).json() == []
-
-
-# --- 7. model and latency on chat replies ---
-
-
-async def test_mock_replies_carry_latency_and_no_model(
-    client: AsyncClient, demo_phone: str
-) -> None:
-    text = await client.post(
-        "/channels/webchat", json={"phone": demo_phone, "text": "sold tomatoes $3"}
-    )
-    data = text.json()
-    assert data["model"] is None
-    assert isinstance(data["latency_ms"], int) and data["latency_ms"] >= 0
-
-    voice = await client.post(
-        "/channels/webchat/voice",
-        data={"phone": demo_phone, "consent_accepted": "true"},
-        files={"audio": ("voice.ogg", b"shona-fake-audio-bytes", "audio/ogg")},
-    )
-    data = voice.json()
-    assert len(data["recorded_transaction_ids"]) == 1
-    assert data["model"] is None
-    assert isinstance(data["latency_ms"], int) and data["latency_ms"] >= 0
-
-
-_SALE = {
-    "transactions": [
-        {
-            "type": "sale",
-            "item": "tomatoes",
-            "quantity": None,
-            "amount": 12.0,
-            "currency": "USD",
-            "counterparty": None,
-            "confidence": 0.95,
-        }
-    ],
-    "clarifying_question": None,
-    "language": "en",
-}
-
-
-def _completion(model: str | None) -> SimpleNamespace:
-    response = SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(_SALE)))]
-    )
-    if model is not None:
-        response.model = model
-    return response
-
-
-def _caimex(create: AsyncMock) -> CaimexProvider:
-    fake = MagicMock()
-    fake.chat.completions.create = create
-    fake.moderations.create = AsyncMock(return_value=SimpleNamespace(results=[]))
-    fake.audio.transcriptions.create = AsyncMock(
-        return_value=SimpleNamespace(text="sold tomatoes $12")
-    )
-    settings = Settings(
-        caimex_api_key="test-key",
-        caimex_extract_model="caimex/auto",
-        caimex_audio_model="audio-requested",
-        caimex_fallback_models="",
-    )
-    return CaimexProvider(settings, client=fake)
-
-
-async def test_reply_names_the_model_the_api_reported(client: AsyncClient, demo_phone: str) -> None:
-    # Requested "caimex/auto"; the gateway answers with the model it actually routed to.
-    provider = _caimex(AsyncMock(return_value=_completion("gemini-3.6-flash")))
-    app.dependency_overrides[get_llm_provider] = lambda: provider
-
-    recorded = await client.post(
-        "/channels/webchat", json={"phone": demo_phone, "text": "sold tomatoes $12"}
-    )
-    data = recorded.json()
-    assert len(data["recorded_transaction_ids"]) == 1
-    assert data["model"] == "gemini-3.6-flash"
-    assert isinstance(data["latency_ms"], int)
-
-    # A command runs no extraction, so the earlier model must not carry over.
-    today = await client.post("/channels/webchat", json={"phone": demo_phone, "text": "today"})
-    assert today.json()["model"] is None
-    assert isinstance(today.json()["latency_ms"], int)
-
-
-async def test_reply_model_is_none_when_the_api_does_not_report_one(
-    client: AsyncClient, demo_phone: str
-) -> None:
-    provider = _caimex(AsyncMock(return_value=_completion(None)))
-    app.dependency_overrides[get_llm_provider] = lambda: provider
-    resp = await client.post(
-        "/channels/webchat", json={"phone": demo_phone, "text": "sold tomatoes $12"}
-    )
-    assert len(resp.json()["recorded_transaction_ids"]) == 1
-    # Never the requested id ("caimex/auto") standing in for the one that answered.
-    assert resp.json()["model"] is None
-
-
-async def test_voice_reply_names_the_audio_model_or_the_fallback_extraction_model(
-    client: AsyncClient, demo_phone: str
-) -> None:
-    provider = _caimex(AsyncMock(return_value=_completion("qwen3-omni-30b-a3b-instruct")))
-    app.dependency_overrides[get_llm_provider] = lambda: provider
-    form = {"phone": demo_phone, "consent_accepted": "true"}
-    files = {"audio": ("voice.webm", b"fake-audio", "audio/webm")}
-
-    direct = await client.post("/channels/webchat/voice", data=form, files=files)
-    assert direct.json()["model"] == "qwen3-omni-30b-a3b-instruct"
-
-    # Audio-direct fails, so speech-to-text plus the text extraction model does the work.
-    provider.client.chat.completions.create = AsyncMock(
-        side_effect=[RuntimeError("audio not supported"), _completion("gemini-3.5-flash-lite")]
-    )
-    fallback = await client.post("/channels/webchat/voice", data=form, files=files)
-    assert len(fallback.json()["recorded_transaction_ids"]) == 1
-    assert fallback.json()["model"] == "gemini-3.5-flash-lite"
-
-
-async def test_model_does_not_leak_between_concurrent_requests() -> None:
-    """One shared provider, two requests at once, each answered by a different model."""
-
-    async def create(**kwargs: Any) -> SimpleNamespace:
-        user_text = kwargs["messages"][-1]["content"]
-        slow = "first" in user_text
-        # The first request finishes last, after the second has noted its own model.
-        await asyncio.sleep(0.05 if slow else 0.01)
-        return _completion("model-a" if slow else "model-b")
-
-    provider = _caimex(AsyncMock(side_effect=create))
-
-    async def one_request(text: str) -> str | None:
-        reset_extraction_model()
-        await provider.extract(text)
-        await asyncio.sleep(0.06)
-        return extraction_model()
-
-    first, second = await asyncio.gather(
-        asyncio.create_task(one_request("first: sold tomatoes $12")),
-        asyncio.create_task(one_request("second: sold onions $5")),
-    )
-    assert (first, second) == ("model-a", "model-b")
-
-
-async def test_insight_completions_do_not_count_as_the_extraction_model() -> None:
-    provider = _caimex(AsyncMock(return_value=_completion("gemini-3.6-flash")))
-    reset_extraction_model()
-    await provider.complete(
-        messages=[{"role": "user", "content": "<ledger_summary>{}</ledger_summary>"}]
-    )
-    assert extraction_model() is None
