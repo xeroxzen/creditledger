@@ -2,13 +2,25 @@ import hashlib
 import hmac
 import re
 
+_SECRET_WORD = r"(?:pin|passcode|otp)"
+# Four to six digits, optionally typed in groups ("48 29", "48-29").
+_SECRET_DIGITS = r"(?<![\d$.,])\d(?:[ -]?\d){3,5}(?![\d.,]?\d)"
+
 SENSITIVE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
+        # Keyword first, with a few filler words allowed before the digits:
+        # "pin is 4829", "pin yangu ndi 4829", "PIN: 48 29".
         "pin",
-        re.compile(
-            r"\b(?:ecocash\s*)?(?:pin|passcode|otp)\b(?:\s*(?:is|yangu|yami|:|=))?\s*\d{4,6}\b",
-            re.I,
-        ),
+        re.compile(rf"\b{_SECRET_WORD}\b\D{{0,24}}{_SECRET_DIGITS}", re.I),
+    ),
+    (
+        # Digits first: "4829 is my ecocash pin", "4829 ndiyo pin yangu".
+        "pin",
+        re.compile(rf"{_SECRET_DIGITS}[^\d\n]{{0,24}}\b{_SECRET_WORD}\b", re.I),
+    ),
+    (
+        "card",
+        re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)|\bcvv\b", re.I),
     ),
     (
         "password",
@@ -39,7 +51,7 @@ def hash_phone(phone: str, salt: str) -> str:
 
 
 def detect_sensitive_data(text: str) -> str | None:
-    """Return the matched sensitive category ('pin', 'password', 'national_id') or None."""
+    """Return the matched sensitive category ('pin', 'password', 'card', 'national_id') or None."""
     for category, pattern in SENSITIVE_PATTERNS:
         if pattern.search(text):
             return category
