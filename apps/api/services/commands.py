@@ -12,6 +12,27 @@ COMMAND_ALIASES: dict[str, set[str]] = {
 }
 
 
+# Words that show a message was written in English. Words every trader is told to use
+# whatever their language ("undo", "statement", "pdf", "ok") are left out on purpose.
+ENGLISH_WORDS = frozenset(
+    "today week weekly help sold sell sale bought buy paid pay received borrowed lent "
+    "gave got my the and for from with to of is was it delete data please".split()
+)
+
+
+def message_language(text: str, detected: str) -> str | None:
+    """The language this message was clearly written in, or None when it gives no sign.
+
+    `detected` is the Shona/Ndebele detector's answer, which falls back to "en" when it
+    finds nothing. A bare amount or "undo" is not evidence of English, so the trader's
+    stored language should be kept for those.
+    """
+    if detected in ("sn", "nd"):
+        return detected
+    tokens = set(re.findall(r"[a-z]+", text.lower()))
+    return "en" if tokens & ENGLISH_WORDS else None
+
+
 def parse_command(text: str) -> str | None:
     cleaned = re.sub(r"\s+", " ", text.strip().lower())
     if cleaned == "?":

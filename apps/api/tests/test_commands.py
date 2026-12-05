@@ -167,3 +167,40 @@ async def test_negative_net_puts_the_minus_sign_before_the_currency(
     reply = (await _send(client, demo_phone, "today"))["reply"]
     assert "net -$30.00" in reply
     assert "net -ZiG 150.00" in reply
+
+
+async def test_reply_language_follows_the_message_in_hand(
+    client: AsyncClient, demo_phone: str
+) -> None:
+    await _send(client, demo_phone, "ndatengesa madomasi $12")
+    assert (await _send(client, demo_phone, "nhasi"))["reply"].startswith("Nhasi")
+
+    # Switching to English gets English back, and stays English.
+    assert (await _send(client, demo_phone, "today"))["reply"].startswith("Today")
+    assert (await _send(client, demo_phone, "week"))["reply"].startswith("Weekly Insights:")
+
+    # Ndebele next.
+    assert (await _send(client, demo_phone, "lamuhla"))["reply"].startswith("Lamuhla")
+
+    # "undo" is taught to every trader, so it says nothing about language: stay in Ndebele.
+    await _send(client, demo_phone, "ngithengise itamatisi $5")
+    assert (await _send(client, demo_phone, "undo"))["reply"].startswith("Kubuyiselwe:")
+
+
+@pytest.mark.parametrize(
+    ("text", "detected", "expected"),
+    [
+        ("ndatengesa madomasi $12", "sn", "sn"),
+        ("lamuhla", "nd", "nd"),
+        ("sold tomatoes $12", "en", "en"),
+        ("today", "en", "en"),
+        ("undo", "en", None),
+        ("statement", "en", None),
+        ("$12", "en", None),
+        ("ok", "en", None),
+    ],
+)
+def test_message_language(text: str, detected: str, expected: str | None) -> None:
+    from services.commands import message_language
+
+    assert message_language(text, detected) == expected

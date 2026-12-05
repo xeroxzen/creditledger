@@ -26,6 +26,7 @@ from services.commands import (
     deleted_message,
     format_money,
     help_message,
+    message_language,
     nothing_to_undo_message,
     opted_in_message,
     parse_command,
@@ -328,8 +329,11 @@ async def _process_incoming_message_inner(
         language_detected=detected_lang,
     )
     db.add(inbound_msg)
-    if detected_lang != "en":
-        trader.language = detected_lang
+    # Reply in the language of the message in hand. A trader who switches to English gets
+    # English back; a message with no clear language keeps the one they last used.
+    spoken = message_language(text, detected_lang)
+    if spoken:
+        trader.language = spoken
     await db.commit()
     await db.refresh(inbound_msg)
 
@@ -420,7 +424,7 @@ async def _process_incoming_message_inner(
     low_confidence = any(t.confidence < 0.7 for t in extraction.transactions)
     if not extraction.transactions or low_confidence or extraction.clarifying_question:
         question = extraction.clarifying_question or (
-            "I wasn't sure about that entry—could you confirm the item, amount, and whether it was a sale or expense?"
+            "I wasn't sure about that entry. Could you confirm the item, the amount, and whether it was a sale or an expense?"
         )
         await _log_outbound(db, trader.id, incoming.channel, question, lang)
         return OutgoingReply(
