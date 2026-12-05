@@ -208,5 +208,208 @@
     "message": "not sure around $10 something",
     "expect_clarification": true,
     "expected": []
+  },
+  {
+    "id": "hard-01",
+    "language": "english",
+    "message": "sold 2 bags of potatoes $16, bought airtime $2",
+    "note": "two transactions, quantity",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "potatoes", "amount": 16.0, "currency": "USD", "quantity": 2.0},
+      {"type": "expense", "item": "airtime", "amount": 2.0, "currency": "USD"}
+    ]
+  },
+  {
+    "id": "hard-02",
+    "language": "code-switched",
+    "message": "ndatengesa 2 bags dzembatatisi $16",
+    "note": "Shona, quantity",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "potatoes", "amount": 16.0, "currency": "USD", "quantity": 2.0}
+    ]
+  },
+  {
+    "id": "hard-03",
+    "language": "english",
+    "message": "sold tomatoes 50",
+    "note": "no currency: USD vs ZiG ambiguous",
+    "expect_clarification": true,
+    "expected": []
+  },
+  {
+    "id": "hard-04",
+    "language": "english",
+    "message": "sold sugar 2kg for 45 zig",
+    "note": "ZiG lowercase, quantity",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "sugar", "amount": 45.0, "currency": "ZiG", "quantity": 2.0}
+    ]
+  },
+  {
+    "id": "hard-05",
+    "language": "code-switched",
+    "message": "ndatengesa chingwa 3 for 3 usd",
+    "note": "Shona, quantity vs amount",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "bread", "amount": 3.0, "currency": "USD", "quantity": 3.0}
+    ]
+  },
+  {
+    "id": "hard-06",
+    "language": "english",
+    "message": "made 20 bucks selling airtime today",
+    "note": "slang 'bucks'",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "airtime", "amount": 20.0, "currency": "USD"}
+    ]
+  },
+  {
+    "id": "hard-07",
+    "language": "english",
+    "message": "sld tomatos $7",
+    "note": "typos",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "tomatoes", "amount": 7.0, "currency": "USD"}
+    ]
+  },
+  {
+    "id": "hard-08",
+    "language": "english",
+    "message": "pd kombi 2 dollaz",
+    "note": "typos + slang currency",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "expense", "item": "transport", "amount": 2.0, "currency": "USD"}
+    ]
+  },
+  {
+    "id": "hard-09",
+    "language": "english",
+    "message": "refunded a customer $3 for rotten tomatoes",
+    "note": "refund to customer",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "expense", "item": "refund", "amount": 3.0, "currency": "USD"}
+    ]
+  },
+  {
+    "id": "hard-10",
+    "language": "shona",
+    "message": "mangwanani",
+    "note": "Shona greeting, not a transaction",
+    "expect_clarification": true,
+    "expected": []
+  },
+  {
+    "id": "hard-11",
+    "language": "ndebele",
+    "message": "Sawubona, unjani?",
+    "note": "Ndebele greeting, not a transaction",
+    "expect_clarification": true,
+    "expected": []
+  },
+  {
+    "id": "hard-12",
+    "language": "ndebele",
+    "message": "ngithenge amaqanda 10 ku Mai Sibanda $2",
+    "note": "Ndebele purchase, quantity, counterparty",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "purchase", "item": "eggs", "amount": 2.0, "currency": "USD", "quantity": 10.0, "counterparty": "Mai Sibanda"}
+    ]
+  },
+  {
+    "id": "hard-13",
+    "language": "shona",
+    "message": "Tendai atora mazai $3 pachikwereti",
+    "note": "credit sale",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "loan_out", "item": "eggs", "amount": 3.0, "currency": "USD", "counterparty": "Tendai"}
+    ]
+  },
+  {
+    "id": "hard-14",
+    "language": "shona",
+    "message": "Farai abhadhara chikwereti chake $5",
+    "note": "credit repayment received",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "loan_in", "item": "loan", "amount": 5.0, "currency": "USD", "counterparty": "Farai"}
+    ]
+  },
+  {
+    "id": "hard-15",
+    "language": "english",
+    "message": "bread $4 usd, airtime 60 zig, both sold today",
+    "note": "mixed currencies in one message",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "bread", "amount": 4.0, "currency": "USD"},
+      {"type": "sale", "item": "airtime", "amount": 60.0, "currency": "ZiG"}
+    ]
+  },
+  {
+    "id": "holdout-01",
+    "language": "english",
+    "message": "bght 4 crates of coke $36 from Bon Marche",
+    "note": "held out: written after prompt v2, never used for tuning",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "purchase", "item": "coke", "amount": 36.0, "currency": "USD", "quantity": 4.0}
+    ]
+  },
+  {
+    "id": "holdout-02",
+    "language": "shona",
+    "message": "ndakweretesa Mai Rudo $15",
+    "note": "held out: written after prompt v2, never used for tuning",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "loan_out", "item": "loan", "amount": 15.0, "currency": "USD", "counterparty": "Mai Rudo"}
+    ]
+  },
+  {
+    "id": "holdout-03",
+    "language": "english",
+    "message": "sold 6 avocados for 300",
+    "note": "held out: written after prompt v2, never used for tuning",
+    "expect_clarification": true,
+    "expected": []
+  },
+  {
+    "id": "holdout-04",
+    "language": "shona",
+    "message": "makadii",
+    "note": "held out: written after prompt v2, never used for tuning",
+    "expect_clarification": true,
+    "expected": []
+  },
+  {
+    "id": "holdout-05",
+    "language": "ndebele",
+    "message": "ngithengise insipho ZWG 35 lamafutha $3",
+    "note": "held out: written after prompt v2, never used for tuning",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "sale", "item": "soap", "amount": 35.0, "currency": "ZiG"},
+      {"type": "sale", "item": "cooking oil", "amount": 3.0, "currency": "USD"}
+    ]
+  },
+  {
+    "id": "holdout-06",
+    "language": "english",
+    "message": "gave back $2 to a customer, the eggs were broken",
+    "note": "held out: written after prompt v2, never used for tuning",
+    "expect_clarification": false,
+    "expected": [
+      {"type": "expense", "item": "refund", "amount": 2.0, "currency": "USD"}
+    ]
   }
 ]
