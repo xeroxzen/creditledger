@@ -1,0 +1,11 @@
+{
+  "name": "creditledger",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @bhuku/web dev",
+    "build:web": "pnpm --filter @bhuku/web build",
+    "lint:web": "pnpm --filter @bhuku/web lint",
+    "test:web": "pnpm --filter @bhuku/web test"
+  }
+}

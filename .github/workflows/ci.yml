@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  api:
+    name: API (Lint & Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv sync --frozen --dev || uv sync --dev
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Black format check
+        run: uv run black --check .
+      - name: Run pytest
+        run: uv run pytest -v
+      - name: Run extraction evals (MockProvider)
+        run: uv run python -m evals.score --min-score 0.85
+
+  web:
+    name: Web (Lint, Typecheck & Test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+      - name: Lint
+        run: pnpm --filter @bhuku/web lint
+      - name: Typecheck
+        run: pnpm --filter @bhuku/web typecheck
+      - name: Test
+        run: pnpm --filter @bhuku/web test
+      - name: Build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: pnpm --filter @bhuku/web build
