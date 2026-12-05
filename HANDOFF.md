@@ -5,7 +5,7 @@ These are changes outside my files that the submission docs depend on.
 ## Blocking for the demo
 
 1. **creditledger.pages.dev is not our app.** Every path returns a 469-byte SPA titled `credit-card-tracker`. The in-progress `deploy-web.yml` deploys `--project-name creditledger`. If another account already owns `creditledger.pages.dev`, Cloudflare gives the project a suffixed subdomain (`creditledger-xxx.pages.dev`), so check the URL after the first deploy. Until it serves `apps/web/out`, the README live links and `docs/screenshots.ts` fail. If the name is taken, tell me the real URL and I will update README, devpost, video script, and screenshots.
-2. **There is no `/statement` route in `apps/web`.** The brief asks for a `/statement` screenshot, and the README and video script link to it. Either add `apps/web/src/app/statement/page.tsx` (a rendered sample statement for the seeded trader), or tell me where the statement lives and I will repoint the links.
+2. ~~No `/statement` route~~ Added in this branch (`apps/web/src/app/statement/`). It is computed in the browser from the trader's transactions, because `/api/traders/{id}/summary` calls the weekly-insights model on every request.
 3. **Model IDs in `.env.example` and `apps/api/config.py` defaults are not in the verified `/v1/models` list:** `caimex/auto`, `google/gemini-2.5-flash`, `auto-stt` (also the hard-coded `"auto-stt"` fallback in `apps/api/llm/caimex.py:65`). The README documents the verified IDs a working `.env` uses:
    - `CAIMEX_EXTRACT_MODEL=gemini-3.6-flash`
    - `CAIMEX_AUDIO_MODEL=gemini-3.6-flash`
