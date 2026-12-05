@@ -183,7 +183,8 @@ async def test_sample_chat_matches_the_ledger(now: datetime) -> None:
             )
             for tx in entries
         ]
-        assert reply.text.startswith("Recorded: ")
+        # The label is localized per trader language, so check the shape, not the word.
+        assert "✅" in reply.text and ": " in reply.text
         for tx in entries:
             assert tx.entry.item in reply.text
 
