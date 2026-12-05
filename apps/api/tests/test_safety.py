@@ -175,3 +175,17 @@ async def test_moderation_block_replies_in_the_traders_language(
     assert data["blocked_for_safety"] is True
     assert data["reply"] == t("moderation_blocked", lang)
     assert (await db_session.execute(select(Message))).scalars().all() == []
+
+
+@pytest.mark.asyncio
+async def test_moderation_block_keeps_the_traders_language_when_the_message_has_none(
+    client: AsyncClient, demo_phone: str
+) -> None:
+    await client.post("/channels/webchat", json={"phone": demo_phone, "text": "language sn"})
+    resp = await client.post(
+        "/channels/webchat", json={"phone": demo_phone, "text": "illegal weapons $50"}
+    )
+
+    data = resp.json()
+    assert data["blocked_for_safety"] is True
+    assert data["reply"] == t("moderation_blocked", "sn")

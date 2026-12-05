@@ -263,20 +263,25 @@ async def _process_incoming_message_inner(
             blocked_for_safety=True,
         )
 
-    # 3. Safety Gate #2 (CAIMEX /v1/moderations): Moderate every inbound message before processing.
+    # 3. Lookup trader by salted phone hash (raw phone is never stored).
+    p_hash = hash_phone(incoming.phone, settings.phone_hash_salt)
+    res = await db.execute(select(Trader).where(Trader.phone_hash == p_hash))
+    trader = res.scalar_one_or_none()
+
+    # 4. Safety Gate #2 (CAIMEX /v1/moderations): Moderate every inbound message before processing.
     if text:
         mod = await llm.moderate(text)
         if mod.flagged:
             logger.warning("Inbound message flagged by moderation: %s", mod.categories)
+            reply_lang = message_language(text, detected_lang) or (
+                trader.language if trader else detected_lang
+            )
             return OutgoingReply(
-                reply_text=moderation_warning(detected_lang),
+                reply_text=moderation_warning(reply_lang),
                 blocked_for_safety=True,
             )
 
-    # 3. Lookup or create trader by salted phone hash (raw phone is never stored).
-    p_hash = hash_phone(incoming.phone, settings.phone_hash_salt)
-    res = await db.execute(select(Trader).where(Trader.phone_hash == p_hash))
-    trader = res.scalar_one_or_none()
+    # 5. Create the trader on first contact.
     if trader is None:
         trader = Trader(
             phone_hash=p_hash,
