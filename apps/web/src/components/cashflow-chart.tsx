@@ -42,11 +42,17 @@ export function CashflowChart({
   return (
     <figure className="min-w-0">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-sm font-medium text-ink">{title}</span>
-        <span className="figure text-[12px] leading-5 text-ink-2" aria-live="off">
-          <span className="text-ink-3">{readout.label}</span>
-          <span className="ml-2.5 text-ink">in {formatMoney(readout.moneyIn, currency)}</span>
-          <span className="ml-2.5 text-neg">out {formatMoney(-readout.moneyOut, currency)}</span>
+        <span className="sr-only">{title}</span>
+        <span
+          className={cn(
+            "figure ml-auto text-[12px] leading-5 text-ink-2 transition-opacity duration-150",
+            active ? "opacity-100" : "opacity-0",
+          )}
+          aria-live="off"
+        >
+          {readout.label}
+          <span className="ml-2.5 text-ink">{formatMoney(readout.moneyIn, currency)} in</span>
+          <span className="ml-2.5">{formatMoney(readout.moneyOut, currency)} out</span>
         </span>
       </figcaption>
 
@@ -58,12 +64,12 @@ export function CashflowChart({
         <div className="mt-3" aria-hidden="true" onPointerLeave={() => setActiveKey(null)}>
           <div className="relative">
             {maxIn > 0 && (
-              <span className="figure absolute left-0 top-0 -translate-y-1/2 bg-surface pr-1.5 text-[11px] leading-none text-ink-3">
+              <span className="figure absolute left-0 top-0 -translate-y-1/2 bg-canvas pr-1.5 text-[11px] leading-none text-ink-3">
                 {formatMoneyShort(maxIn, currency)}
               </span>
             )}
             {maxOut > 0 && (
-              <span className="figure absolute bottom-0 left-0 translate-y-1/2 bg-surface pr-1.5 text-[11px] leading-none text-ink-3">
+              <span className="figure absolute bottom-0 left-0 translate-y-1/2 bg-canvas pr-1.5 text-[11px] leading-none text-ink-3">
                 {formatMoneyShort(maxOut, currency)}
               </span>
             )}

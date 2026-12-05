@@ -34,7 +34,7 @@
   --fresh: rgba(255, 90, 31, 0.14);
   --wash: rgba(22, 20, 15, 0.045);
 
-  --paper: #fffdf8;
+  --paper: #ffffff;
 
   /* Chat on a phone. Generic messenger colours, no brand assets. */
   --chat-wall: #efeae2;
@@ -178,7 +178,7 @@ p {
 
   /* The receipt lies on the counter: the shadow follows the torn edge. */
   .receipt {
-    filter: drop-shadow(0 1px 0 rgba(22, 20, 15, 0.1)) drop-shadow(0 22px 28px rgba(22, 20, 15, 0.1));
+    filter: drop-shadow(0 0 1px rgba(22, 20, 15, 0.22)) drop-shadow(0 18px 24px rgba(22, 20, 15, 0.07));
   }
 
   .label {
@@ -187,13 +187,11 @@ p {
     color: var(--ink-2);
   }
 
+  /* A small, quiet section label. Sentence case, text face. */
   .mono-label {
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 11px;
-    line-height: 16px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-2);
   }
 
   .link {
