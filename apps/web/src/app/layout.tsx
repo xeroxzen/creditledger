@@ -1,20 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { DM_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 
-/*
-  Apple's system faces, with no web font download. On other platforms the stack falls back
-  to the platform's own interface face.
-*/
-const FONT_VARS = {
-  "--font-sans":
-    '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif',
-  "--font-display":
-    '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif',
-  "--font-rounded":
-    'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif',
-  "--font-mono": 'ui-monospace, "SF Mono", Menlo, monospace',
-} as React.CSSProperties;
+/* Figtree: round, open letterforms at a light weight. One family for text and display. */
+const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = DM_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+  weight: ["400", "500"],
+});
 
 export const metadata: Metadata = {
   title: {
@@ -31,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" style={FONT_VARS}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
         <a
           href="#main"

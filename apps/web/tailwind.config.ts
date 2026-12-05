@@ -35,10 +35,10 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)"],
-        mono: ["var(--font-mono)"],
-        display: ["var(--font-display)"],
-        rounded: ["var(--font-rounded)"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
+        rounded: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       borderRadius: {
         chip: "8px",

@@ -118,7 +118,7 @@ p {
 
   /* Lead figures: the rounded system face, light enough to stay calm at size. */
   .figure-lead {
-    font-family: var(--font-rounded);
+    font-family: var(--font-sans), system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -126,7 +126,7 @@ p {
 
   /* Large titles. */
   .display {
-    font-family: var(--font-display);
+    font-family: var(--font-sans), system-ui, sans-serif;
     font-weight: 600;
     letter-spacing: -0.028em;
     line-height: 1.06;
