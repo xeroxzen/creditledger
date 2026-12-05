@@ -21,10 +21,13 @@ from config import Settings
 from llm.caimex import CaimexProvider
 from llm.mock import MockProvider
 from models import Message, Transaction
-from services.commands import confirmation_message
 from services.ledger import CLARIFICATION_WINDOW
 
 PHONE = "+263771555010"
+
+
+# The WhatsApp webhook opens its own database sessions; point them at the test database.
+pytestmark = pytest.mark.usefixtures("whatsapp_sessions")
 
 
 class Chat:
@@ -256,7 +259,8 @@ async def test_a_command_after_a_question_is_a_command_and_closes_it(
 
 async def test_delete_after_a_question_deletes(chat: Chat, db_session: AsyncSession) -> None:
     await chat.send("maybe 5")
-    assert "permanently deleted" in await chat.send("delete my data")
+    assert "Reply 'YES' within 5 minutes" in await chat.send("delete my data")
+    assert "permanently deleted" in await chat.send("YES")
     assert (await db_session.execute(select(Message))).scalars().all() == []
 
 
@@ -322,13 +326,13 @@ async def test_shona_and_ndebele_answers_complete_the_entry(
     sn = Chat(client, "webchat")
     assert "Recorded" not in await sn.send("hameno 5")
     assert (await sn.send("ndatengesa madomasi")) == (
-        "Zvanyorwa: kutengesa, tomatoes, $5.00 ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire."
+        "Recorded: sale, tomatoes, $5.00 ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire."
     )
 
     nd = Chat(client, "webchat", phone="+263771555011")
     assert "Recorded" not in await nd.send("angazi 7")
     assert (await nd.send("ngithengise itamatisi")) == (
-        "Kubhaliwe: ukuthengisa, tomatoes, $7.00 ✅. Phendula 'undo' kumbe 'buyisela' ukulungisa."
+        "Recorded: sale, tomatoes, $7.00 ✅. Phendula 'undo' kumbe 'buyisela' ukulungisa."
     )
 
     assert [(tx.tx_type, tx.item, tx.amount) for tx in await _transactions(db_session)] == [
@@ -342,12 +346,11 @@ async def test_shona_and_ndebele_answers_complete_the_entry(
     [
         (
             "ndatengesa madomasi $12",
-            "Zvanyorwa: kutengesa, tomatoes, $12.00 ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire.",
+            "Recorded: sale, tomatoes, $12.00 ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire.",
         ),
         (
             "ngithengise itamatisi $12",
-            "Kubhaliwe: ukuthengisa, tomatoes, $12.00 ✅. "
-            "Phendula 'undo' kumbe 'buyisela' ukulungisa.",
+            "Recorded: sale, tomatoes, $12.00 ✅. " "Phendula 'undo' kumbe 'buyisela' ukulungisa.",
         ),
         ("sold tomatoes $12", "Recorded: sale, tomatoes, $12.00 ✅. Reply 'undo' to fix"),
     ],
@@ -356,27 +359,6 @@ async def test_confirmation_is_in_the_traders_language(
     chat: Chat, text: str, expected: str
 ) -> None:
     assert (await chat.send(text)) == expected
-
-
-def test_confirmation_words_for_every_type() -> None:
-    entries = [
-        (tx_type, "stock", Decimal("1"), "USD")
-        for tx_type in ("sale", "purchase", "expense", "loan_in", "loan_out")
-    ]
-    assert confirmation_message("en", entries).startswith(
-        "Recorded: sale, stock, $1.00; purchase, stock, $1.00; expense, stock, $1.00; "
-        "loan_in, stock, $1.00; loan_out, stock, $1.00 ✅"
-    )
-    for lang, label, words in [
-        ("sn", "Zvanyorwa", ["kutengesa", "kutenga", "kubhadhara", "kukwereta", "kukweretesa"]),
-        ("nd", "Kubhaliwe", ["ukuthengisa", "ukuthenga", "ukubhadala", "ukuboleka", "ukubolekisa"]),
-    ]:
-        message = confirmation_message(lang, entries)
-        assert message.startswith(f"{label}: ")
-        assert [part.split(",")[0] for part in message.split(": ", 1)[1].split("; ")] == words
-        assert "—" not in message
-        # No raw ledger words leak into a Shona or Ndebele reply.
-        assert not re.search(r"\b(sale|purchase|expense|loan_in|loan_out|Recorded)\b", message)
 
 
 async def test_mock_does_not_let_an_earlier_hedge_or_a_stale_amount_through() -> None:

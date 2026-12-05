@@ -146,43 +146,6 @@ def opted_in_message(lang: str = "en") -> str:
     return t("opted_in", lang)
 
 
-# Transaction types as the trader reads them. English keeps the ledger's own words.
-TX_TYPE_WORDS: dict[str, dict[str, str]] = {
-    "sn": {
-        "sale": "kutengesa",
-        "purchase": "kutenga",
-        "expense": "kubhadhara",
-        "loan_in": "kukwereta",
-        "loan_out": "kukweretesa",
-    },
-    "nd": {
-        "sale": "ukuthengisa",
-        "purchase": "ukuthenga",
-        "expense": "ukubhadala",
-        "loan_in": "ukuboleka",
-        "loan_out": "ukubolekisa",
-    },
-}
-
-
-def tx_type_word(lang: str, tx_type: str) -> str:
-    return TX_TYPE_WORDS.get(lang, {}).get(tx_type, tx_type)
-
-
-def confirmation_message(lang: str, entries: list[tuple[str, str, Decimal | float, str]]) -> str:
-    """Confirm what was just recorded. Each entry is (type, item, amount, currency)."""
-    joined = "; ".join(
-        f"{tx_type_word(lang, tx_type)}, {item}, {format_money(amount, currency)}"
-        for tx_type, item, amount, currency in entries
-    )
-    return _pick(
-        lang,
-        f"Recorded: {joined} ✅. Reply 'undo' to fix",
-        f"Zvanyorwa: {joined} ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire.",
-        f"Kubhaliwe: {joined} ✅. Phendula 'undo' kumbe 'buyisela' ukulungisa.",
-    )
-
-
 def undo_message(lang: str, entries: list[str]) -> str:
     return t("undo_done", lang, entries="; ".join(entries))
 
