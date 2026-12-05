@@ -15,6 +15,7 @@
   "delete_confirm": "Izvi zvichadzima zvachose mameseji ako ese, zvinyorwa zvako nemagwaro ako eCreditledger. Pindura 'EHE' mukati memaminitsi 5 kuti usimbise. Chimwe chinhu chipi zvacho chinomisa.",
   "delete_cancelled": "Kudzima kwamiswa. Data rako harina kubatwa.",
   "deleted": "Mameseji ako ese, zvinyorwa zvako nemagwaro ako zveCreditledger zvadzimwa zvachose. ✅",
+  "delete_demo_disabled": "Demo iyi haikwanise kudzima data. PaWhatsApp, 'dzima data rangu' inodzima zvese zvinochengetwa neCreditledger pamusoro pako.",
   "language_set": "Mutauro wachinjwa kuva ChiShona.",
   "language_usage": "Tumira 'language sn' kuti uwane ChiShona, 'language nd' kuti uwane isiNdebele, kana 'language en' kuti uwane Chirungu.",
   "rate_limited": "Uri kutumira mameseji nekukurumidza zvakanyanya. Ndapota mira kweminiti imwe wozoedza zvakare.",
