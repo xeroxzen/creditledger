@@ -91,7 +91,6 @@ export default function LiveDemoPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [freshIds, setFreshIds] = useState<string[]>([]);
-  const [provider, setProvider] = useState<string | null>(null);
   const [statementBusy, setStatementBusy] = useState(false);
   const [statementError, setStatementError] = useState<string | null>(null);
   const traderIdRef = useRef<string | null>(null);
@@ -127,10 +126,6 @@ export default function LiveDemoPage() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      api
-        .health()
-        .then((h) => !cancelled && setProvider(h.llm_provider))
-        .catch(() => undefined);
       const traderId = await refreshLedger();
       let earlier: ChatBubble[] = [];
       if (traderId) {
@@ -252,33 +247,11 @@ export default function LiveDemoPage() {
 
   return (
     <div className="enter">
-      <header className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-        <div>
-          <p className="kicker">{provider === "mock" ? "Live demo, running offline" : "Live demo"}</p>
-          <h1 className="display mt-4 text-[40px] text-ink sm:text-[56px]">
-            <span className="reveal">
-              <span>Every message she sends</span>
-            </span>
-            <span className="reveal" style={{ ["--d" as string]: "80ms" }}>
-              <span>
-                becomes a <span className="text-accent">ledger entry</span>
-              </span>
-            </span>
-          </h1>
-        </div>
-        <p className="max-w-[56ch] text-[15px] leading-6 text-ink-2">
-          The phone is {TRADER_NAME}&rsquo;s chat with Creditledger. Each message goes through the
-          same steps as a real WhatsApp message, and her ledger beside it updates when the reply
-          arrives.
-          {provider === "mock" &&
-            " This demo runs on a built-in offline model, so it works without the internet."}
-        </p>
-      </header>
+      <h1 className="display text-[28px] text-ink sm:text-[34px]">Live demo</h1>
 
       <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[224px_minmax(0,372px)_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Demo script" className="min-w-0">
-          <h2 className="mono-label">Demo script</h2>
-          <p className="mt-1 text-[13px] text-ink-2">Each step sends the message for you</p>
+          <h2 className="mono-label">Try a message</h2>
           <ol className="mt-3 flex flex-wrap gap-2 lg:-mx-2 lg:flex-col lg:gap-0">
             {SCRIPT.map((step, index) => (
               <ScriptButton
@@ -291,12 +264,12 @@ export default function LiveDemoPage() {
               />
             ))}
           </ol>
-          <h3 className="mono-label mt-5 lg:mt-6">More to try</h3>
-          <ul className="mt-2 flex flex-wrap gap-2 lg:-mx-2 lg:flex-col lg:gap-0">
-            {EXTRAS.map((step) => (
+          <ul className="mt-2 flex flex-wrap gap-2 lg:-mx-2 lg:mt-0 lg:flex-col lg:gap-0">
+            {EXTRAS.map((step, index) => (
               <ScriptButton
                 key={step.id}
                 step={step}
+                marker={String(SCRIPT.length + index + 1)}
                 done={done.includes(step.id)}
                 disabled={waiting}
                 onRun={runStep}
@@ -306,7 +279,7 @@ export default function LiveDemoPage() {
         </nav>
 
         <PhoneChat
-          className="h-[min(640px,78dvh)] w-full max-w-[420px] justify-self-center lg:h-[max(540px,calc(100dvh-350px))] lg:max-w-none"
+          className="h-[min(640px,78dvh)] w-full max-w-[420px] justify-self-center lg:h-[max(540px,calc(100dvh-230px))] lg:max-w-none"
           traderName={TRADER_NAME}
           bubbles={bubbles}
           waiting={waiting}
@@ -317,16 +290,13 @@ export default function LiveDemoPage() {
 
         <section
           aria-labelledby="live-ledger-title"
-          className="flex min-w-0 flex-col lg:h-[max(540px,calc(100dvh-350px))]"
+          className="flex min-w-0 flex-col lg:h-[max(540px,calc(100dvh-230px))]"
         >
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div className="min-w-0">
-              <h2 id="live-ledger-title" className="mono-label">
-                {TRADER_NAME}&rsquo;s ledger
+              <h2 id="live-ledger-title" className="mono-label" aria-live="polite">
+                {outcome ?? `${TRADER_NAME}\u2019s ledger`}
               </h2>
-              <p className="mt-1 text-[13px] text-ink-2" aria-live="polite">
-                {outcome ? `Last message: ${outcome}` : "Last 30 days, updated after every message"}
-              </p>
             </div>
             <Button
               variant="outline"
@@ -340,7 +310,7 @@ export default function LiveDemoPage() {
               ) : (
                 <Download className="h-4 w-4" strokeWidth={1.5} />
               )}
-              Download statement (PDF)
+              Statement
             </Button>
           </div>
           {statementError && (
@@ -394,7 +364,7 @@ export default function LiveDemoPage() {
               </div>
               <LedgerTable
                 className="mt-5 min-h-0 lg:flex-1"
-                heading={`${TRADER_NAME}'s market stall`}
+                heading="Ledger"
                 transactions={transactions}
                 highlightIds={freshIds}
                 pageSize={20}
@@ -428,13 +398,13 @@ function ScriptButton({
         onClick={() => onRun(step)}
         className={cn(
           "flex min-h-11 w-full items-center gap-2 rounded-full bg-wash px-3.5 py-1.5 text-left transition-[background-color,transform] duration-150 hover:bg-line active:scale-[0.97] disabled:opacity-60",
-          "lg:items-start lg:gap-2.5 lg:rounded-control lg:bg-transparent lg:px-2 lg:py-2.5 lg:hover:bg-wash lg:active:scale-100",
+          "lg:items-center lg:gap-3 lg:rounded-control lg:bg-transparent lg:px-2 lg:py-1.5 lg:hover:bg-wash lg:active:scale-100",
         )}
       >
         <span
           className={cn(
-            "figure flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] text-[12px]",
-            done ? "bg-accent text-onaccent" : marker ? "bg-ink text-canvas" : "text-ink-3",
+            "figure flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px]",
+            done ? "bg-accent text-onaccent" : "bg-wash text-ink-2",
           )}
         >
           {done ? (
@@ -442,16 +412,11 @@ function ScriptButton({
           ) : step.voice ? (
             <Mic className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            (marker ?? "+")
+            (marker ?? "")
           )}
         </span>
         <span className="min-w-0">
           <span className="block text-ink">{step.label}</span>
-          {step.text && (
-            <span className="figure hidden break-words text-[12px] leading-[17px] text-ink-2 lg:block">
-              {step.text}
-            </span>
-          )}
         </span>
       </button>
     </li>

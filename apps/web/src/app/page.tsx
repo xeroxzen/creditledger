@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Download, RefreshCw } from "lucide-react";
+import { Download } from "lucide-react";
 import {
   api,
   API_URL,
@@ -19,8 +19,6 @@ import {
   dailySeries,
   dayKey,
   formatDay,
-  formatTime,
-  languageName,
   parseApiDate,
 } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,18 +30,6 @@ import { LedgerSpot, PixelLoader } from "@/components/ui/marks";
 
 type LoadState = "loading" | "ready" | "empty" | "error";
 
-const BUSINESS_TYPES: Record<string, string> = {
-  market_vendor: "Market vendor",
-  tuckshop: "Tuckshop",
-  hairdresser: "Hairdresser",
-};
-
-function businessLabel(code: string): string {
-  if (BUSINESS_TYPES[code]) return BUSINESS_TYPES[code];
-  const words = code.replace(/_/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export default function DashboardPage() {
   const [state, setState] = useState<LoadState>("loading");
   const [loadError, setLoadError] = useState<ApiError | null>(null);
@@ -51,12 +37,12 @@ export default function DashboardPage() {
   const [selectedId, setSelectedId] = useState("");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
 
   const [statement, setStatement] = useState<Statement | null>(null);
   const [statementBusy, setStatementBusy] = useState(false);
   const [statementError, setStatementError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [chartCurrency, setChartCurrency] = useState<"USD" | "ZiG">("USD");
 
   const loadTrader = useCallback(async (traderId: string) => {
     const [sum, txs] = await Promise.all([api.getSummary(traderId), api.listTransactions(traderId)]);
@@ -95,12 +81,6 @@ export default function DashboardPage() {
   const retry = () => {
     setState("loading");
     void load(selectedId);
-  };
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await load(selectedId);
-    setRefreshing(false);
   };
 
   const selectTrader = (traderId: string) => {
@@ -198,27 +178,13 @@ export default function DashboardPage() {
 
   return (
     <div className="enter">
-      <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="kicker">
-            {businessLabel(trader.business_type)}, messages in {languageName(trader.language)}
-          </p>
-          <h1 className="display mt-4 text-[40px] text-ink sm:text-[56px] lg:text-[68px]">
-            <span className="reveal">
-              <span>{trader.name}</span>
-            </span>
-          </h1>
-          <p className="mt-4 max-w-[58ch] text-[15px] leading-6 text-ink-2">
-            This ledger was built from the WhatsApp messages and voice notes the trader sent. The
-            figures are self-reported by the trader and structured by AI.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="display text-[28px] text-ink sm:text-[34px]">{trader.name}</h1>
+        <div className="flex items-center gap-2">
           {traders.length > 1 && (
             <Select
               aria-label="Trader"
-              className="w-full sm:w-56"
+              className="w-44"
               value={selectedId}
               onChange={(e) => selectTrader(e.target.value)}
             >
@@ -230,144 +196,112 @@ export default function DashboardPage() {
             </Select>
           )}
           <Button
-            variant="outline"
-            size="icon"
-            aria-label="Refresh the ledger"
-            title="Refresh"
-            onClick={() => void refresh()}
-            disabled={refreshing}
-          >
-            <RefreshCw
-              className={cn("h-4 w-4", refreshing && "animate-spin motion-reduce:animate-none")}
-              strokeWidth={1.5}
-            />
-          </Button>
-          <Button
-            className="flex-1 sm:flex-none"
             onClick={() => void downloadStatement()}
             disabled={statementBusy}
             aria-busy={statementBusy}
           >
             {statementBusy ? <PixelLoader /> : <Download className="h-4 w-4" strokeWidth={2} />}
-            Download statement (PDF)
+            Statement
           </Button>
         </div>
       </header>
 
       <div aria-live="polite">
-        {statementError && (
-          <p className="panel mt-6 px-4 py-3 text-out">
-            The statement was not created. {statementError}
-          </p>
-        )}
+        {statementError && <p className="mt-4 text-out">The statement was not created. {statementError}</p>}
         {statement && (
-          <div className="panel mt-6 flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="min-w-0 text-ink-2">
-              <span className="text-ink">The statement has been downloaded.</span> A lender can open
-              the same PDF with a private link until{" "}
-              <span className="figure text-ink">
-                {formatDay(parseApiDate(statement.share_expires_at))},{" "}
-                {formatTime(parseApiDate(statement.share_expires_at))}
-              </span>
-              .
-            </p>
-            <div className="flex shrink-0 items-center gap-2">
-              <a
-                className="link px-1"
-                href={api.sharedPdfUrl(statement.share_token)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open lender link
-              </a>
-              <Button variant="outline" size="sm" onClick={() => void copyShareLink()}>
-                {copied ? (
-                  <Check className="h-4 w-4" strokeWidth={1.5} />
-                ) : (
-                  <Copy className="h-4 w-4" strokeWidth={1.5} />
-                )}
-                {copied ? "Link copied" : "Copy lender link"}
-              </Button>
-            </div>
-          </div>
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
+            Downloaded.
+            <a
+              className="link"
+              href={api.sharedPdfUrl(statement.share_token)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lender link
+            </a>
+            <button type="button" className="link" onClick={() => void copyShareLink()}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+            <span className="text-ink-3">
+              Expires {formatDay(parseApiDate(statement.share_expires_at))}
+            </span>
+          </p>
         )}
       </div>
 
       <section
-        aria-labelledby="summary-title"
-        className="hero relative mt-8 overflow-hidden rounded-[20px] px-5 py-6 sm:px-8 sm:py-8"
+        aria-label="Net position, last 30 days"
+        className="hero mt-8 rounded-[20px] px-6 py-8 sm:px-10 sm:py-10"
       >
-        <div aria-hidden="true" className="dots pointer-events-none absolute inset-0" />
-        <div className="relative">
-          <h2 id="summary-title" className="mono-label">
-            Last 30 days
-          </h2>
-          <div className="mt-5 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <MoneySummary summary={summary} />
-            <TradingDays transactions={transactions} entryCount={summary.transaction_count} />
-          </div>
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <MoneySummary summary={summary} />
+          <TradingDays transactions={transactions} />
         </div>
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section aria-labelledby="cashflow-title" className="panel min-w-0 px-5 py-6 sm:px-8">
-          <h2 id="cashflow-title" className="mono-label">
-            Cashflow, last 14 days
-          </h2>
-          <div className="mt-5 grid gap-10">
-            <CashflowChart points={usdSeries} currency="USD" title="US dollars" />
-            <CashflowChart points={zigSeries} currency="ZiG" title="ZiG" />
+      <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section aria-labelledby="cashflow-title" className="min-w-0">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="cashflow-title" className="mono-label">
+              Cashflow, 14 days
+            </h2>
+            <div className="flex gap-1" role="group" aria-label="Currency">
+              {(["USD", "ZiG"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={chartCurrency === code}
+                  onClick={() => setChartCurrency(code)}
+                  className={cn(
+                    "h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
+                    chartCurrency === code ? "bg-ink text-canvas" : "text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-6">
+            <CashflowChart
+              key={chartCurrency}
+              points={chartCurrency === "USD" ? usdSeries : zigSeries}
+              currency={chartCurrency}
+              title={chartCurrency === "USD" ? "US dollars" : "ZiG"}
+            />
           </div>
         </section>
 
-        <section aria-labelledby="insights-title" className="panel min-w-0 px-5 py-6 sm:px-8">
+        <section aria-labelledby="insights-title" className="min-w-0">
           <h2 id="insights-title" className="mono-label">
-            This week&rsquo;s insights
+            This week
           </h2>
-          <p className="mt-1 text-[13px] text-ink-2">
-            Written by AI for the trader, in {languageName(trader.language)}
-          </p>
           {summary.insights.length ? (
-            <ol className="mt-5 grid gap-6">
+            <ul className="mt-6 grid gap-5">
               {summary.insights.slice(0, 3).map((insight, index) => (
-                <li key={index} className="grid grid-cols-[auto_1fr] gap-x-4">
-                  <span className="figure-lead text-[32px] leading-8 text-accent">{index + 1}</span>
-                  <p
-                    className="min-w-0 text-[16px] leading-[24px] tracking-[-0.015em] text-ink"
-                    lang={trader.language}
-                  >
-                    {insight}
-                  </p>
+                <li
+                  key={index}
+                  className="text-[17px] leading-[26px] tracking-[-0.015em] text-ink"
+                  lang={trader.language}
+                >
+                  {insight}
                 </li>
               ))}
-            </ol>
+            </ul>
           ) : (
-            <p className="mt-5 text-[13px] text-ink-2">
-              Insights appear after the first week of entries
-            </p>
+            <p className="mt-6 text-ink-3">Nothing yet</p>
           )}
         </section>
       </div>
 
-      <section aria-labelledby="ledger-title" className="mt-14">
-        <div className="mx-auto max-w-[920px]">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h2 id="ledger-title" className="display text-[32px] text-ink sm:text-[40px]">
-              The ledger
-            </h2>
-            <p className="max-w-[40ch] text-[13px] text-ink-2 sm:text-right">
-              Fix an entry the AI got wrong, or delete it. Edited entries are marked.
-            </p>
-          </div>
-          <LedgerTable
-            className="mt-6"
-            heading={trader.name}
-            transactions={transactions}
-            onUpdate={updateTx}
-            onDelete={deleteTx}
-            showConfidence
-          />
-        </div>
+      <section aria-label="Ledger" className="mx-auto mt-20 max-w-[760px]">
+        <LedgerTable
+          heading="Ledger"
+          transactions={transactions}
+          onUpdate={updateTx}
+          onDelete={deleteTx}
+          showConfidence
+        />
       </section>
     </div>
   );
@@ -377,13 +311,7 @@ export default function DashboardPage() {
  * One square per calendar day, filled when the trader recorded anything that
  * day. A lender reads this as how regularly the business trades.
  */
-function TradingDays({
-  transactions,
-  entryCount,
-}: {
-  transactions: Transaction[];
-  entryCount: number;
-}) {
+function TradingDays({ transactions }: { transactions: Transaction[] }) {
   const days = useMemo(() => {
     const active = new Set(transactions.map((tx) => dayKey(parseApiDate(tx.occurred_at))));
     const today = new Date();
@@ -396,13 +324,13 @@ function TradingDays({
 
   return (
     <div className="min-w-0">
-      <p className="mono-label">Days with entries</p>
-      <p className="mt-2 text-[40px] leading-[0.95] text-ink sm:text-[56px] xl:text-[68px]">
+      <p className="mono-label">Trading days</p>
+      <p className="mt-1 text-[44px] leading-[1] text-ink sm:text-[60px] xl:text-[72px]">
         <span className="figure-lead">{activeCount}</span>
-        <span className="ml-2 font-sans text-sm font-normal tracking-normal text-ink-2">of the last 30</span>
+        <span className="ml-2 text-[15px] tracking-normal text-ink-2">of 30</span>
       </p>
       <div
-        className="mt-5 grid max-w-[360px] grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px]"
+        className="mt-4 grid max-w-[300px] grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px]"
         role="img"
         aria-label={`Entries were recorded on ${activeCount} of the last 30 days`}
       >
@@ -410,21 +338,10 @@ function TradingDays({
           <span
             key={d.date.toISOString()}
             title={`${formatDay(d.date)}: ${d.active ? "entries recorded" : "no entries"}`}
-            className={cn(
-              "h-5 rounded-[1px]",
-              d.active ? "bg-ink" : "bg-transparent shadow-[inset_0_0_0_1px_var(--line-strong)]",
-            )}
+            className={cn("h-3 rounded-[1px]", d.active ? "bg-ink" : "bg-line-strong")}
           />
         ))}
       </div>
-      <p className="mt-1 flex max-w-[360px] justify-between text-[11px] leading-4 text-ink-3">
-        <span>{formatDay(days[0].date)}</span>
-        <span>Today</span>
-      </p>
-      <p className="mt-2 text-[13px] leading-5 text-ink-2">
-        <span className="figure text-ink">{entryCount}</span> entries in the period. An empty square
-        is a day with none.
-      </p>
     </div>
   );
 }
