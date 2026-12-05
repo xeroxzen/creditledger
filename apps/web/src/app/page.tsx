@@ -56,7 +56,7 @@ const secondaryLink =
 export default function LandingPage() {
   return (
     <div className="enter">
-      <section className="grid gap-10 pt-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:pt-10">
+      <section className="grid gap-10 overflow-x-clip pt-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:pt-10">
         <div>
           <p className="kicker">For market traders, tuckshops and salons</p>
           <h1 className="display mt-5 text-[44px] text-ink sm:text-[64px] lg:text-[80px]">

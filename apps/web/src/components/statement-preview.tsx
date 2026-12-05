@@ -101,7 +101,13 @@ function SummaryTable({ summary, entryCount }: { summary: DashboardSummary; entr
         <tbody>
           {rows.map((row) => (
             <tr key={row.label} className={cn("border-b border-line", row.strong && "font-medium")}>
-              <th scope="row" className="py-2.5 text-left font-[inherit] text-ink">
+              <th
+                scope="row"
+                className={cn(
+                  "py-2.5 text-left text-ink",
+                  row.strong ? "font-medium" : "font-normal",
+                )}
+              >
                 {row.label}
               </th>
               <td className="figure py-2.5 text-right">{formatMoney(row.usd, "USD")}</td>

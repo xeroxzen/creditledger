@@ -81,7 +81,7 @@ export default function StatementPage() {
             </span>
           </h1>
           <p className="mt-4 max-w-[58ch] text-[15px] leading-6 text-ink-2">
-            The last 30 days of {loaded.summary.trader.name}&rsquo;s ledger, laid out the way the
+            The last 30 days of the ledger for {loaded.summary.trader.name}, laid out the way the
             PDF prints it. The trader decides who receives it.
           </p>
         </div>
