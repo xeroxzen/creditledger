@@ -21,3 +21,23 @@ These are changes outside my files that the submission docs depend on.
 ## Needed from Agent 1
 
 7. **`apps/api/evals/RESULTS.md`** fills the `[UPDATE]` placeholders in `submission/devpost.md` (evaluation table), `submission/video-script.md` (1:45), and `submission/pitch.md` (Q4, cost per trader). Q4 needs measured tokens or cost per message, not just accuracy.
+
+# Handoff from feat/deploy
+
+Changes needed outside this branch's ownership.
+
+## Web agent
+
+- No server-only features found. `/` and `/demo` are both `"use client"` and fetch from `NEXT_PUBLIC_API_URL`; `demo/layout.tsx` only exports static `metadata`, which works with `output: "export"`. Static export builds cleanly. Keep it that way: no route handlers (`app/**/route.ts`), `cookies()`/`headers()`, server actions, middleware, or dynamic routes without `generateStaticParams`.
+- `apps/web/Dockerfile` runs `pnpm --filter @bhuku/web start`. `next start` does not work with `output: "export"`, so the `start` script now serves `out/` with `pnpm dlx serve@14` (fetched at container start). Simpler long-term: make the web Dockerfile copy `apps/web/out` into an nginx/caddy image, or drop the `web` service from `docker-compose.yml` now that Pages hosts the web app.
+
+## API agent
+
+- `apps/api/config.py` defaults use model IDs that are not in the verified list: `caimex/auto`, `google/gemini-2.5-flash`, `auto-stt` (also the fallback in `llm/caimex.py:65`). Prod is unaffected because `docker-compose.prod.yml` sets verified IDs, but local `.env`/`.env.example` and the defaults should be changed to `gemini-3.6-flash`, `qwen3-omni-30b-a3b-instruct`, `gpt-4o-transcribe` (or `languages-lab-stt-large-1.3`), fallback `gemini-3.5-flash-lite`.
+- Add `apps/api/.dockerignore` with `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache`, `.env`. The API build context is `apps/api`, so the root `.dockerignore` does not apply and a local `.venv` (and `.env`) gets copied into the image. The Dockerfile now puts the venv at `/opt/venv` so the copy no longer breaks startup, but it still bloats the context and can leak a local `.env`.
+- **Blocking the live demo:** every message returns 500 on the deployed API with `LLM_PROVIDER=caimex`. `llm/caimex.py` `moderate()` re-raises `PermissionDeniedError: 403 - 'omni-moderation-latest' is not available on the free tier`, and `services/ledger.py` does not catch it. Either fail open (log it and treat the message as not flagged) or put the moderation call behind a setting. Adding CAIMEx credits also fixes it.
+- **Fixed in PR #29 (fix/caimex-json-object).** Previously blocking the live demo after credits were added: every webchat message returns 500 in prod. I reproduced it directly against CAIMEx on 2026-12-05:
+  - `gemini-3.6-flash` and `gemini-3.5-flash-lite` return 400 for any `response_format: {"type": "json_schema", ...}`, even a two-field schema, with `strict` true or false.
+  - `response_format: {"type": "json_object"}` works on both.
+  - Because of the 400, CAIMEx falls back through `CAIMEX_FALLBACK_MODELS` to `qwen3-omni-30b-a3b-instruct`. That model ignores the schema and replies in prose, so `json.loads` in `CaimexProvider.complete()` (`llm/caimex.py:110`) raises `JSONDecodeError`.
+  - Fix: in `complete()`, send `{"type": "json_object"}` and put the JSON schema in the system prompt. `ExtractionResult.model_validate` already validates the shape. Also catch `JSONDecodeError` and raise or retry instead of returning a 500, and remove `qwen3-omni-30b-a3b-instruct` from the text fallback chain. Once this is merged, redeploy Coolify app `creditledger-api` and the demo should work.

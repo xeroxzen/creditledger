@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "next start -p 3000",
-    "lint": "eslint .",
+    "start": "pnpm dlx serve@14 out -l 3000",
+    "lint": "eslint . --ignore-pattern out/",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "next build && pnpm dlx wrangler@3 pages deploy out --project-name creditledger-zw --branch main"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
