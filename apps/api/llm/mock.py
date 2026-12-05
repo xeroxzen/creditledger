@@ -175,7 +175,7 @@ def _clarify_text(lang: str, reason: str = "general") -> str:
         return "Angizwisisanga kuhle. Uthengisile, uthengile, kumbe ubhadalile, njalo yimalini?"
     if reason == "no_amount":
         return "Could you share the amount (USD or ZiG) and whether it was a sale, purchase, or expense?"
-    return "I wasn't completely sure about that entry—was it a sale, purchase, or expense, and for what item and amount?"
+    return "I wasn't completely sure about that entry. Was it a sale, a purchase or an expense, and for what item and amount?"
 
 
 def _extract_amount_and_currency(segment: str) -> tuple[float | None, str]:
@@ -506,19 +506,19 @@ class MockProvider(LLMProvider):
         if lang == "sn":
             insights = [
                 f"Vhiki rino wakaita mari inosvika ${inc:.2f} uye wakashandisa ${exp:.2f}, uchisara ne${net:.2f}.",
-                f"Chinhu chako chakanyanya kutengwa ndi{top_item} — ramba uine stock yakakwana.",
+                f"Chinhu chako chakanyanya kutengwa ndi{top_item}. Ramba uine stock yakakwana.",
                 f"Wakashanda mazuva {days} vhiki rino; kunyora mazuva ese kunosimbisa nhoroondo yako yekukwereta.",
             ]
         elif lang == "nd":
             insights = [
                 f"Kuleli viki uthole ${inc:.2f}, wasebenzisa ${exp:.2f}, kwasala ${net:.2f}.",
-                f"Okuthengiswa kakhulu ngu{top_item} — qhubeka ugcina impahla ikhona.",
+                f"Okuthengiswa kakhulu ngu{top_item}. Qhubeka ugcina impahla ikhona.",
                 f"Usebenze insuku ezingu-{days} kuleli viki; ukubhala nsuku zonke kwakha umlando wakho wokuboleka.",
             ]
         else:
             insights = [
                 f"This week you brought in ${inc:.2f} and spent ${exp:.2f}, leaving ${net:.2f} net cashflow.",
-                f"Your top-selling item was {top_item} — keeping steady stock here protects your margins.",
+                f"Your top-selling item was {top_item}. Keeping steady stock of it protects your margins.",
                 f"You logged sales on {days} active trading days; consistent daily records strengthen your monthly statement.",
             ]
 
