@@ -10,7 +10,7 @@ from openai import APIStatusError, RateLimitError
 from config import Settings
 from llm import get_llm_provider
 from llm.base import LLMProviderError, LLMQuotaExhaustedError, LLMRateLimitError
-from llm.caimex import CaimexProvider
+from llm.caimex import CaimexProvider, CallUsage
 from llm.mock import MockProvider
 from main import app
 
@@ -65,9 +65,10 @@ async def test_caimex_extract_sends_json_object_with_schema_prompt_and_fallback_
     call_kwargs = mock_client.chat.completions.create.call_args.kwargs
     assert call_kwargs["model"] == "gemini-3.6-flash"
     assert call_kwargs["response_format"] == {"type": "json_object"}
-    schema_msg = call_kwargs["messages"][-1]
-    assert schema_msg["role"] == "system"
-    assert '"transactions"' in schema_msg["content"]
+    system_msgs = [m for m in call_kwargs["messages"] if m["role"] == "system"]
+    assert len(system_msgs) == 1
+    assert "Creditledger" in system_msgs[0]["content"]
+    assert '"transactions"' in system_msgs[0]["content"]
     assert call_kwargs["extra_body"] == {
         "fallback_models": ["gemini-3.5-flash-lite", "gpt-4o-transcribe"]
     }
@@ -104,6 +105,9 @@ async def test_caimex_extract_audio_direct_and_stt_fallback() -> None:
         direct_client.chat.completions.create.call_args.kwargs["model"]
         == "qwen3-omni-30b-a3b-instruct"
     )
+    audio_messages = direct_client.chat.completions.create.call_args.kwargs["messages"]
+    assert [m["role"] for m in audio_messages] == ["system", "user"]
+    assert '"transactions"' in audio_messages[0]["content"]
 
     # Path 2: Audio-direct fails -> falls back to languages-lab-stt-large-1.3 -> extract(text)
     fallback_client = MagicMock()
@@ -261,3 +265,26 @@ async def test_webchat_graceful_reply_when_llm_returns_prose(
     )
     assert r.status_code == 200
     assert r.json()["reply"] == LLMProviderError.user_message
+
+
+@pytest.mark.asyncio
+async def test_caimex_complete_reports_usage_for_served_model_only_when_subscribed() -> None:
+    response = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))],
+        usage=SimpleNamespace(prompt_tokens=216, completion_tokens=171),
+        model="gemini-3.6-flash",
+        model_extra={"caimex_routing": {"served_model": "gemini-3.5-flash-lite"}},
+    )
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(return_value=response)
+    provider = CaimexProvider(_make_settings(), client=mock_client)
+
+    await provider.complete([{"role": "user", "content": "hi"}])
+
+    calls: list[CallUsage] = []
+    provider.on_usage = calls.append
+    await provider.complete([{"role": "user", "content": "hi"}])
+
+    assert calls == [
+        CallUsage(model="gemini-3.5-flash-lite", prompt_tokens=216, completion_tokens=171)
+    ]

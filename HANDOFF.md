@@ -20,7 +20,7 @@ These are changes outside my files that the submission docs depend on.
 
 ## Needed from Agent 1
 
-7. **`apps/api/evals/RESULTS.md`** fills the `[UPDATE]` placeholders in `submission/devpost.md` (evaluation table), `submission/video-script.md` (1:45), and `submission/pitch.md` (Q4, cost per trader). Q4 needs measured tokens or cost per message, not just accuracy.
+7. ~~`apps/api/evals/RESULTS.md`~~ Done in feat/eval-results (text only; voice notes still need recorded clips in `apps/api/evals/audio/`). Original note: it fills the `[UPDATE]` placeholders in `submission/devpost.md` (evaluation table), `submission/video-script.md` (1:45), and `submission/pitch.md` (Q4, cost per trader). Q4 needs measured tokens or cost per message, not just accuracy.
 
 # Handoff from feat/deploy
 
