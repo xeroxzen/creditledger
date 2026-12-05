@@ -49,6 +49,10 @@ logger = logging.getLogger("creditledger.ledger")
 INCOME_TYPES = {"sale", "loan_in"}
 OUTFLOW_TYPES = {"purchase", "expense", "loan_out"}
 
+# How long a clarifying question stays open. An answer that arrives later than this is read
+# as a new message of its own.
+CLARIFICATION_WINDOW = timedelta(minutes=15)
+
 
 @dataclass
 class IncomingMessage:
@@ -208,20 +212,67 @@ async def generate_weekly_insights(db: AsyncSession, llm: LLMProvider, trader: T
     return parsed.insights
 
 
+def _as_utc(moment: datetime) -> datetime:
+    # SQLite hands back naive datetimes; everything this app stores is UTC.
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 async def _log_outbound(
-    db: AsyncSession, trader_id: str, channel: str, text: str, lang: str
+    db: AsyncSession,
+    trader_id: str,
+    channel: str,
+    text: str,
+    lang: str,
+    *,
+    after: datetime | None = None,
+    clarifies_message_id: str | None = None,
 ) -> None:
+    """Store a reply.
+
+    `after` is the inbound message's timestamp: the reply is stamped later than it even on
+    a coarse clock, so the conversation always reads back in order. `clarifies_message_id`
+    marks the reply as a clarifying question about that message.
+    """
+    sent_at = datetime.now(UTC)
+    if after is not None and sent_at <= after:
+        sent_at = after + timedelta(microseconds=1)
     db.add(
         Message(
+            created_at=sent_at,
             trader_id=trader_id,
             channel=channel,
             direction="outbound",
             raw_text=text,
             was_voice_note=False,
             language_detected=lang,
+            clarifies_message_id=clarifies_message_id,
         )
     )
     await db.commit()
+
+
+async def _pending_clarification(db: AsyncSession, trader_id: str, now: datetime) -> str | None:
+    """The earlier unclear message, if the trader's next message should be read with it.
+
+    That holds only when the last thing in the conversation is a clarifying question of
+    ours and it was asked within CLARIFICATION_WINDOW. Any later message, in or out, closes
+    it, so a command or a second question never leaves an old one open.
+    """
+    res = await db.execute(
+        select(Message)
+        .where(Message.trader_id == trader_id)
+        .order_by(desc(Message.created_at))
+        .limit(1)
+    )
+    last = res.scalar_one_or_none()
+    if last is None or last.direction != "outbound" or not last.clarifies_message_id:
+        return None
+    if now - _as_utc(last.created_at) > CLARIFICATION_WINDOW:
+        return None
+    earlier = await db.get(Message, last.clarifies_message_id)
+    if earlier is None or earlier.trader_id != trader_id or not earlier.raw_text.strip():
+        return None
+    return earlier.raw_text.strip()
 
 
 async def process_incoming_message(
@@ -321,8 +372,17 @@ async def _process_incoming_message_inner(
         reply = prompt_injection_warning(trader.language)
         return OutgoingReply(reply_text=reply, trader_id=trader.id, blocked_for_safety=True)
 
-    # Persist inbound message (safe, opted-in).
+    # A message that is not a command may be the answer to our last clarifying question.
+    # Look before this message is stored: storing it is what closes the question.
+    received_at = datetime.now(UTC)
+    earlier_text: str | None = None
+    if text and cmd is None:
+        earlier_text = await _pending_clarification(db, trader.id, received_at)
+
+    # Persist inbound message (safe, opted-in). Timestamps are stamped here rather than left
+    # to the database default so two messages in the same second still sort correctly.
     inbound_msg = Message(
+        created_at=received_at,
         trader_id=trader.id,
         channel=incoming.channel,
         direction="inbound",
@@ -347,7 +407,9 @@ async def _process_incoming_message_inner(
 
     if cmd == "help":
         reply = help_message(trader.language)
-        await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
+        await _log_outbound(
+            db, trader.id, incoming.channel, reply, trader.language, after=received_at
+        )
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "undo":
@@ -382,7 +444,9 @@ async def _process_incoming_message_inner(
                 await db.delete(tx)
             await db.commit()
             reply = undo_message(trader.language, entries)
-        await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
+        await _log_outbound(
+            db, trader.id, incoming.channel, reply, trader.language, after=received_at
+        )
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "today":
@@ -394,13 +458,17 @@ async def _process_incoming_message_inner(
         )
         txs = list(tx_res.scalars().all())
         reply = today_message(trader.language, len(txs), _totals_by_currency(txs))
-        await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
+        await _log_outbound(
+            db, trader.id, incoming.channel, reply, trader.language, after=received_at
+        )
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "week":
         insights = await generate_weekly_insights(db, llm, trader)
         reply = weekly_header(trader.language) + "\n" + "\n".join(f"• {line}" for line in insights)
-        await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
+        await _log_outbound(
+            db, trader.id, incoming.channel, reply, trader.language, after=received_at
+        )
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "statement":
@@ -415,7 +483,9 @@ async def _process_incoming_message_inner(
             share_url(stmt.share_token),
             settings.share_token_ttl_hours,
         )
-        await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
+        await _log_outbound(
+            db, trader.id, incoming.channel, reply, trader.language, after=received_at
+        )
         return OutgoingReply(
             reply_text=reply,
             trader_id=trader.id,
@@ -424,7 +494,14 @@ async def _process_incoming_message_inner(
         )
 
     # 7. Extract structured transactions via LLMProvider (audio-direct or text extract).
-    extraction = pre_extracted if pre_extracted is not None else await llm.extract(text)
+    if earlier_text:
+        # Answer to a clarifying question: read the earlier unclear message and the answer
+        # together. The provider keeps both inside the <trader_message> fence.
+        extraction = await llm.extract(text, earlier_text=earlier_text)
+    elif pre_extracted is not None:
+        extraction = pre_extracted
+    else:
+        extraction = await llm.extract(text)
     lang = extraction.language or detected_lang
 
     # 8. Low-confidence check: NEVER silently record when confidence < 0.7.
@@ -433,7 +510,19 @@ async def _process_incoming_message_inner(
         question = extraction.clarifying_question or (
             "I wasn't sure about that entry. Could you confirm the item, the amount, and whether it was a sale or an expense?"
         )
-        await _log_outbound(db, trader.id, incoming.channel, question, lang)
+        # Leave the question open for one answer. If this message was already an answer, or
+        # there is no text to come back to, the next message starts fresh: follow-ups never
+        # chain past one.
+        open_for_answer = bool(text) and earlier_text is None
+        await _log_outbound(
+            db,
+            trader.id,
+            incoming.channel,
+            question,
+            lang,
+            after=received_at,
+            clarifies_message_id=inbound_msg.id if open_for_answer else None,
+        )
         return OutgoingReply(
             reply_text=question,
             trader_id=trader.id,
@@ -466,7 +555,7 @@ async def _process_incoming_message_inner(
         await db.refresh(tx)
 
     reply = _format_confirmation(saved_txs, lang)
-    await _log_outbound(db, trader.id, incoming.channel, reply, lang)
+    await _log_outbound(db, trader.id, incoming.channel, reply, lang, after=received_at)
     return OutgoingReply(
         reply_text=reply,
         trader_id=trader.id,
