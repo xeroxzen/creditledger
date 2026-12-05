@@ -340,11 +340,9 @@ export function LedgerTable({
     <div className={cn("receipt flex min-h-0 flex-col", className)}>
     <div className="paper sheet min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
       {heading && (
-        <div className="border-b border-dashed border-line-strong px-4 pb-3 pt-4 text-center">
-          <p className="figure text-[12px] uppercase tracking-[0.14em] text-ink">{heading}</p>
-          <p className="figure mt-0.5 text-[11px] text-ink-3">
-            Self-reported by trader, AI-structured
-          </p>
+        <div className="border-b border-dashed border-line-strong px-5 py-4">
+          <p className="text-[15px] text-ink">{heading}</p>
+          <p className="text-[12px] text-ink-3">Self-reported by trader, AI-structured</p>
         </div>
       )}
       {/* Phone widths: one line per entry, amount signed on the right. */}
@@ -396,43 +394,21 @@ export function LedgerTable({
       </ul>
 
       {/* Wider screens: a cashbook with money in and money out in their own columns. */}
-      <table className="hidden w-full table-fixed border-collapse text-left sm:table [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-surface [&_th]:shadow-[inset_0_-1px_0_var(--line-strong)]">
+      <table className="hidden w-full table-fixed border-collapse text-left sm:table [&_td:first-child]:pl-5 [&_td:last-child]:pr-5">
         <colgroup>
-          <col className="w-[88px]" />
+          <col className="w-[84px]" />
           <col />
-          <col className="w-[92px]" />
-          <col className="w-[112px]" />
-          <col className={showConfidence || editable ? "w-[112px]" : "w-[128px]"} />
-          {showConfidence && <col className={editable ? "w-[116px]" : "w-[132px]"} />}
-          {editable && <col className="w-[96px]" />}
+          <col className="w-[104px]" />
+          <col className="w-[132px]" />
+          {editable && <col className="w-[84px]" />}
         </colgroup>
-        <thead>
-          <tr className="text-[12px] leading-4 text-ink-2">
-            <th scope="col" className="py-2.5 pr-3 font-medium">
-              Date
-            </th>
-            <th scope="col" className="py-2.5 pr-3 font-medium">
-              Entry
-            </th>
-            <th scope="col" className="py-2.5 pr-3 font-medium">
-              Type
-            </th>
-            <th scope="col" className="py-2.5 pl-3 text-right font-medium">
-              Money in
-            </th>
-            <th scope="col" className="py-2.5 pl-3 text-right font-medium">
-              Money out
-            </th>
-            {showConfidence && (
-              <th scope="col" className="py-2.5 pl-3 text-right font-medium">
-                AI confidence
-              </th>
-            )}
-            {editable && (
-              <th scope="col" className="py-2">
-                <span className="sr-only">Actions</span>
-              </th>
-            )}
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Entry</th>
+            <th scope="col">Type</th>
+            <th scope="col">Amount</th>
+            {editable && <th scope="col">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -459,7 +435,7 @@ export function LedgerTable({
               <tr
                 key={tx.id}
                 className={cn(
-                  "h-[41px] border-b border-line last:border-0",
+                  "group h-[44px] border-b border-line last:border-0",
                   fresh ? "row-fresh" : "transition-colors duration-150 hover:bg-wash",
                 )}
               >
@@ -470,25 +446,23 @@ export function LedgerTable({
                   <EntryName tx={tx} fresh={fresh} />
                   {tx.counterparty && <span className="ml-2 text-ink-3">{tx.counterparty}</span>}
                 </td>
-                <td className="whitespace-nowrap py-2 pr-3 text-ink-2">{txTypeLabel(tx.tx_type)}</td>
-                <td className="figure whitespace-nowrap py-2 pl-3 text-right text-ink">
-                  {moneyIn ? amount : ""}
+                <td className="whitespace-nowrap py-2 pr-3 text-[13px] text-ink-3">
+                  {txTypeLabel(tx.tx_type)}
+                  {tx.is_edited && showConfidence ? ", edited" : ""}
                 </td>
-                <td className="figure whitespace-nowrap py-2 pl-3 text-right text-neg">
-                  {moneyIn ? "" : `−${amount}`}
+                <td
+                  className={cn(
+                    "figure whitespace-nowrap py-2 pl-3 text-right",
+                    moneyIn ? "text-ink" : "text-neg",
+                  )}
+                >
+                  <span className="sr-only">{moneyIn ? "Money in" : "Money out"} </span>
+                  {moneyIn ? amount : `−${amount}`}
+                  {showConfidence && tx.is_edited && <span className="sr-only"> (edited)</span>}
                 </td>
-                {showConfidence && (
-                  <td className="whitespace-nowrap py-2 pl-3 text-right text-[13px] text-ink-3">
-                    {tx.is_edited ? (
-                      "Edited by hand"
-                    ) : (
-                      <span className="figure">{Math.round(tx.confidence * 100)}%</span>
-                    )}
-                  </td>
-                )}
                 {editable && (
                   <td className="py-0 text-right">
-                    <span className="inline-flex text-ink-3">
+                    <span className="inline-flex text-ink-3 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100">
                       <button
                         type="button"
                         aria-label={`Edit ${tx.item}, ${amount}`}
@@ -516,23 +490,14 @@ export function LedgerTable({
         </tbody>
       </table>
 
-      <div className="flex min-h-[44px] items-center justify-between gap-3 border-t border-dashed border-line-strong px-4 py-1.5">
-        <p className="text-[13px] text-ink-2">
-          {remaining > 0 ? (
-            <>
-              Showing <span className="figure text-ink">{rows.length}</span> of{" "}
-              <span className="figure text-ink">{transactions.length}</span> entries, newest first
-            </>
-          ) : (
-            <>
-              <span className="figure text-ink">{transactions.length}</span>{" "}
-              {transactions.length === 1 ? "entry" : "entries"}, newest first
-            </>
-          )}
+      <div className="flex min-h-[48px] items-center justify-between gap-3 border-t border-dashed border-line-strong px-5 py-1.5">
+        <p className="text-[13px] text-ink-3">
+          <span className="figure">{transactions.length}</span>{" "}
+          {transactions.length === 1 ? "entry" : "entries"}
         </p>
         {remaining > 0 && (
           <Button variant="outline" size="sm" onClick={() => setVisible((n) => n + pageSize)}>
-            Show {Math.min(pageSize, remaining)} more
+            Show more
           </Button>
         )}
       </div>

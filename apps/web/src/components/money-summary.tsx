@@ -73,32 +73,24 @@ function CurrencyBlock({
 }) {
   return (
     <div className="min-w-0">
-      <p className="mono-label">{name}, net</p>
+      <p className="mono-label">{name}</p>
       <p
         className={cn(
-          "mt-2 text-ink",
+          "mt-1 text-ink",
           compact
-            ? "text-[30px] leading-[1] sm:text-[34px]"
-            : "text-[40px] leading-[0.95] sm:text-[56px] xl:text-[68px]",
+            ? "text-[30px] leading-[1.05] sm:text-[34px]"
+            : "text-[44px] leading-[1] sm:text-[60px] xl:text-[72px]",
         )}
       >
         <Money value={net} currency={currency} lead />
       </p>
-      <dl
-        className={cn(
-          "grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px] leading-5",
-          compact ? "mt-3" : "mt-5",
-        )}
-      >
-        <dt className="text-ink-3">Money in</dt>
-        <dd className="text-ink">
-          <Money value={moneyIn} currency={currency} />
-        </dd>
-        <dt className="text-ink-3">Money out</dt>
-        <dd className="text-neg">
-          <Money value={-moneyOut} currency={currency} />
-        </dd>
-      </dl>
+      {!compact && (
+        <p className="mt-3 text-[13px] text-ink-2">
+          <Money value={moneyIn} currency={currency} /> in
+          <span className="mx-2 text-ink-3">·</span>
+          <Money value={moneyOut} currency={currency} /> out
+        </p>
+      )}
     </div>
   );
 }
