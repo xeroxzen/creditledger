@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 from collections import Counter
 from dataclasses import dataclass, field
@@ -11,7 +12,11 @@ from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import get_settings
-from llm.base import LLMProvider
+from llm.base import (
+    LLMProvider,
+    LLMQuotaExhaustedError,
+    LLMRateLimitError,
+)
 from llm.mock import detect_language
 from models import Message, Statement, Trader, Transaction
 from prompts import load_prompt
@@ -20,11 +25,12 @@ from services.commands import consent_prompt, help_message, parse_command
 from services.safety import (
     detect_prompt_injection,
     detect_sensitive_data,
-    fence_user_data,
     hash_phone,
     prompt_injection_warning,
     sensitive_data_warning,
 )
+
+logger = logging.getLogger("bhuku.ledger")
 
 INCOME_TYPES = {"sale", "loan_in"}
 OUTFLOW_TYPES = {"purchase", "expense", "loan_out"}
@@ -192,24 +198,52 @@ async def process_incoming_message(
     llm: LLMProvider,
     incoming: IncomingMessage,
 ) -> OutgoingReply:
+    try:
+        return await _process_incoming_message_inner(db=db, llm=llm, incoming=incoming)
+    except (LLMQuotaExhaustedError, LLMRateLimitError) as exc:
+        logger.warning("Returning graceful LLM error reply to user: %s", exc)
+        return OutgoingReply(reply_text=exc.user_message)
+
+
+async def _process_incoming_message_inner(
+    db: AsyncSession,
+    llm: LLMProvider,
+    incoming: IncomingMessage,
+) -> OutgoingReply:
     settings = get_settings()
     was_voice = False
     text = incoming.text.strip()
+    pre_extracted: ExtractionResult | None = None
 
-    # 1. Transcribe voice notes strictly in memory; audio bytes are never saved.
+    # 1. Process voice notes strictly in memory (audio-direct with STT fallback); discard bytes immediately.
     if incoming.audio_bytes:
         was_voice = True
-        text = await llm.transcribe(incoming.audio_bytes, incoming.audio_content_type)
+        audio_res = await llm.extract_audio(incoming.audio_bytes, incoming.audio_content_type)
         incoming.audio_bytes = None  # discard immediately
+        text = audio_res.transcript.strip()
+        pre_extracted = audio_res.extraction
 
     detected_lang = detect_language(text) if text else "en"
 
-    # 2. Safety Gate: Refuse PINs, passwords, or National IDs BEFORE saving or calling LLM.
+    # 2. Safety Gate #1 (local): Refuse PINs, passwords, or National IDs BEFORE saving or calling external APIs.
     if text and detect_sensitive_data(text):
         return OutgoingReply(
             reply_text=sensitive_data_warning(detected_lang),
             blocked_for_safety=True,
         )
+
+    # 3. Safety Gate #2 (CAIMEX /v1/moderations): Moderate every inbound message before processing.
+    if text:
+        mod = await llm.moderate(text)
+        if mod.flagged:
+            logger.warning("Inbound message flagged by moderation: %s", mod.categories)
+            return OutgoingReply(
+                reply_text=(
+                    "Safety notice: This message was flagged by our moderation check and was not "
+                    "recorded. Please send only business bookkeeping entries."
+                ),
+                blocked_for_safety=True,
+            )
 
     # 3. Lookup or create trader by salted phone hash (raw phone is never stored).
     p_hash = hash_phone(incoming.phone, settings.phone_hash_salt)
@@ -358,16 +392,8 @@ async def process_incoming_message(
             share_token=stmt.share_token,
         )
 
-    # 7. Extract structured transactions via LLMProvider with versioned prompt.
-    system_prompt = load_prompt("extract_transactions", "v1")
-    raw_extraction = await llm.complete(
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": fence_user_data(text)},
-        ],
-        json_schema=ExtractionResult.model_json_schema(),
-    )
-    extraction = ExtractionResult.model_validate(raw_extraction)
+    # 7. Extract structured transactions via LLMProvider (audio-direct or text extract).
+    extraction = pre_extracted if pre_extracted is not None else await llm.extract(text)
     lang = extraction.language or detected_lang
 
     # 8. Low-confidence check: NEVER silently record when confidence < 0.7.

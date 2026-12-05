@@ -2,10 +2,11 @@
 
 Informal traders trust Bhuku with their daily livelihood records. Safety is not an afterthought—it is enforced in code at every layer of the pipeline.
 
-## 1. Zero-Storage Sensitive Data & PII Refusal
+## 1. Zero-Storage Sensitive Data, PII Refusal & Inbound Moderation
 
 - **Rule**: Bhuku **never** asks for, logs, or stores PINs, passwords, EcoCash/bank credentials, or Zimbabwe National ID numbers (`XX-XXXXXX-X-XX`).
-- **Implementation**: `apps/api/services/safety.py` scans every incoming message *before* database persistence or LLM invocation. If a PIN, password, or National ID pattern is detected, the message is **not persisted**, the LLM is **not called**, and the trader receives an immediate multilingual safety warning.
+- **Local PII Gate**: `apps/api/services/safety.py` scans every incoming message *before* database persistence or any external API call. If a PIN, password, or National ID pattern is detected, the message is **not persisted**, no external LLM API is called, and the trader receives an immediate multilingual safety warning.
+- **CAIMEX Moderation Gate**: Every non-PII inbound message is checked via `POST /v1/moderations` (`llm.moderate(text)`) before processing; flagged content is blocked and never recorded.
 
 ## 2. Explicit Opt-In Consent & Trader-Controlled Sharing
 

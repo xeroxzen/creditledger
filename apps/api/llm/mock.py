@@ -1,8 +1,9 @@
 import json
 import re
-from typing import Any
+from typing import Any, Literal
 
-from llm.base import LLMProvider
+from llm.base import AudioExtractionResult, LLMProvider, ModerationResult
+from schemas import ExtractionResult
 
 SHONA_MARKERS = {
     "ndatengesa",
@@ -335,7 +336,14 @@ def _extract_item(segment: str, tx_type: str | None) -> str:
 
 
 class MockProvider(LLMProvider):
-    """Deterministic offline LLM & STT provider for tests, evals, and hackathon demos."""
+    """Deterministic offline LLM, audio, translation, & moderation provider for tests/demos."""
+
+    MODERATION_BLOCKLIST = (
+        "kill yourself",
+        "bomb making",
+        "hate speech test",
+        "illegal weapons",
+    )
 
     async def complete(
         self,
@@ -349,13 +357,50 @@ class MockProvider(LLMProvider):
             return self._generate_insights(user_content)
         return self._extract_transactions(user_content)
 
+    async def extract(self, text: str) -> ExtractionResult:
+        raw = self._extract_transactions(text)
+        return ExtractionResult.model_validate(raw)
+
+    async def extract_audio(
+        self, audio_bytes: bytes, content_type: str = "audio/ogg"
+    ) -> AudioExtractionResult:
+        transcript = await self.transcribe(audio_bytes, content_type=content_type)
+        extraction = await self.extract(transcript)
+        return AudioExtractionResult(
+            extraction=extraction,
+            transcript=transcript,
+            path_used="audio_direct",
+        )
+
     async def transcribe(self, audio_bytes: bytes, content_type: str = "audio/ogg") -> str:
+        # Support tagged audio payloads for eval comparisons (e.g., b"VOICE:ndatengesa madomasi $12")
+        if audio_bytes.startswith(b"VOICE:"):
+            return audio_bytes[6:].decode("utf-8", errors="ignore").strip()
         # Deterministic voice-note stub for offline tests/demos.
         if b"shona" in audio_bytes.lower():
             return "ndatengesa madomasi $12"
         if b"ndebele" in audio_bytes.lower():
             return "ngithengise itamatisi $10"
         return "sold tomatoes $12 and paid kombi $2"
+
+    async def translate(self, text: str, target: Literal["en", "sn", "nd"]) -> str:
+        # Deterministic pass-through with lightweight phrase mapping for offline tests.
+        if target == "sn" and text.lower().startswith("no recent transaction"):
+            return "Hapana rekodhi ichangobva kunyorwa yekudzosa."
+        if target == "nd" and text.lower().startswith("no recent transaction"):
+            return "Akukho okubhalwe mhlapha okungabuyiselwa."
+        return text
+
+    async def moderate(self, text: str) -> ModerationResult:
+        lower = text.lower()
+        for phrase in self.MODERATION_BLOCKLIST:
+            if phrase in lower:
+                return ModerationResult(
+                    flagged=True,
+                    categories=["safety_policy"],
+                    reason=f"Flagged by moderation policy ({phrase})",
+                )
+        return ModerationResult(flagged=False)
 
     def _extract_transactions(self, user_content: str) -> dict[str, Any]:
         m = re.search(r"<trader_message>(.*?)</trader_message>", user_content, re.DOTALL)
