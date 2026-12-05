@@ -134,3 +134,35 @@ export function dailySeries(
   }
   return points;
 }
+
+/** "0:07" for a voice note length. */
+export function formatClock(totalSeconds: number): string {
+  const whole = Math.max(0, Math.round(totalSeconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The line under each reply in the demo, e.g. "Model: gemini-3.6-flash via CAIMEx · 1.2s".
+ * The model name only appears when the API sends one. The time is the API's own
+ * figure when it sends one, otherwise the round trip measured in the browser.
+ */
+export function replyMeta({
+  model,
+  provider,
+  latencyMs,
+  elapsedMs,
+}: {
+  model?: string | null;
+  provider: string | null;
+  latencyMs?: number | null;
+  elapsedMs: number;
+}): string {
+  const ms = latencyMs ?? elapsedMs;
+  const time = `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
+  const offline = provider === "mock";
+  const via = offline ? "offline model" : "CAIMEx";
+  if (model) return `Model: ${model} via ${via} · ${time}`;
+  if (offline) return `Offline model · ${time}`;
+  if (provider === "caimex") return `Via CAIMEx · ${time}`;
+  return `Replied in ${time}`;
+}
