@@ -41,6 +41,7 @@ async def test_webchat_voice_note_transcription(client: AsyncClient, demo_phone:
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("whatsapp_sessions")
 async def test_whatsapp_twilio_webhook_flow(client: AsyncClient) -> None:
     phone = "whatsapp:+263772222333"
     # First message triggers opt-in consent

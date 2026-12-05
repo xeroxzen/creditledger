@@ -1,6 +1,10 @@
 import hashlib
 import hmac
 import re
+import time
+from collections import deque
+
+from i18n import t
 
 _SECRET_WORD = r"(?:pin|passcode|otp)"
 # Four to six digits, optionally typed in groups ("48 29", "48-29").
@@ -59,20 +63,7 @@ def detect_sensitive_data(text: str) -> str | None:
 
 
 def sensitive_data_warning(lang: str = "en") -> str:
-    if lang == "sn":
-        return (
-            "Chenjedzo: Usambotumira PIN, password, kana nhamba yeChitupa (ID) paCreditledger. "
-            "Hatina kuchengeta meseji iyi. Tumira mari dzebhizimusi chete."
-        )
-    if lang == "nd":
-        return (
-            "Isixwayiso: Ungalokothi uthumele i-PIN, i-password, kumbe inombolo ye-ID kuCreditledger. "
-            "Asigcinanga lo mlayezo. Thumela okwebhizimusi kuphela."
-        )
-    return (
-        "Safety warning: Never share PINs, passwords, or National ID numbers with Creditledger. "
-        "This message was NOT saved. Please send only your business transactions."
-    )
+    return t("sensitive_warning", lang)
 
 
 def detect_prompt_injection(text: str) -> bool:
@@ -80,14 +71,58 @@ def detect_prompt_injection(text: str) -> bool:
 
 
 def prompt_injection_warning(lang: str = "en") -> str:
-    if lang == "sn":
-        return "Ndapota tumira meseji dzebhizimusi chete (sekuti 'ndatengesa madomasi $12')."
-    if lang == "nd":
-        return "Ngicela uthumele imilayezo yebhizimusi kuphela (njengokuthi 'ngithengise itamatisi $12')."
-    return "Please send only business transactions or commands like 'today', 'week', 'statement', or 'help'."
+    return t("injection_warning", lang)
 
 
 def fence_user_data(text: str) -> str:
     """Strip closing delimiter tags and wrap untrusted user text as data."""
     sanitized = re.sub(r"<\s*/?\s*trader_message\s*>", "", text, flags=re.I).strip()
     return f"<trader_message>\n{sanitized}\n</trader_message>"
+
+
+class RateLimiter:
+    """Sliding-window limits per key (a hashed phone number), held in process memory.
+
+    Each window is ``(max_events, seconds)``. A message is allowed only if every window
+    has room, and only allowed messages are counted, so a blocked sender recovers as soon
+    as the oldest message leaves the window.
+    """
+
+    def __init__(self, windows: tuple[tuple[int, float], ...], max_keys: int = 10_000) -> None:
+        assert windows and all(n > 0 and s > 0 for n, s in windows) and max_keys > 0
+        self._windows = windows
+        self._horizon = max(s for _, s in windows)
+        self._capacity = max(n for n, _ in windows)
+        self._max_keys = max_keys
+        self._events: dict[str, deque[float]] = {}
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        events = self._events.get(key)
+        if events is None:
+            self._evict_idle(now)
+            events = self._events[key] = deque(maxlen=self._capacity)
+        while events and events[0] <= now - self._horizon:
+            events.popleft()
+        for max_events, seconds in self._windows:
+            if sum(1 for ts in events if ts > now - seconds) >= max_events:
+                return False
+        events.append(now)
+        return True
+
+    def _evict_idle(self, now: float) -> None:
+        if len(self._events) < self._max_keys:
+            return
+        self._events = {
+            k: ev for k, ev in self._events.items() if ev and ev[-1] > now - self._horizon
+        }
+        if len(self._events) >= self._max_keys:
+            oldest = min(self._events, key=lambda k: self._events[k][-1])
+            del self._events[oldest]
+
+    def clear(self) -> None:
+        self._events.clear()
+
+
+# A trader logging a busy market day sends a handful of messages a minute, not dozens.
+rate_limiter = RateLimiter(windows=((15, 60.0), (300, 24 * 3600.0)))

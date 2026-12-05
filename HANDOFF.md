@@ -14,9 +14,9 @@ These are changes outside my files that the submission docs depend on.
 
 ## Accuracy
 
-4. **SAFETY.md overstates the PIN gate for voice notes.** It says that when a PIN is detected, "no external LLM API is called". For voice notes, `services/ledger.py` sends the audio to CAIMEx first (`extract_audio`) and checks the transcript afterwards. Either reword SAFETY.md ("for voice notes, the transcript is checked before anything is stored") or reorder the pipeline: transcribe, run the local gate, then extract. The README and devpost already use the accurate wording.
+4. ~~SAFETY.md overstates the PIN gate for voice notes.~~ SAFETY.md reworded in feat/messaging (section 1). Original note: It says that when a PIN is detected, "no external LLM API is called". For voice notes, `services/ledger.py` sends the audio to CAIMEx first (`extract_audio`) and checks the transcript afterwards. Either reword SAFETY.md ("for voice notes, the transcript is checked before anything is stored") or reorder the pipeline: transcribe, run the local gate, then extract. The README and devpost already use the accurate wording.
 5. **The moderation block reply is English only** (`services/ledger.py`, the `mod.flagged` branch), while every other reply is localized.
-6. **The project is still named Bhuku in places:** the `@bhuku/web` package, Postgres user and database, the `bhuku-api` health name, the FastAPI title, and SAFETY.md. The submission docs say Creditledger throughout.
+6. **The project is still named Bhuku in places:** the `@bhuku/web` package, Postgres user and database, the `bhuku-api` health name, the FastAPI title. (SAFETY.md renamed in feat/messaging.) The submission docs say Creditledger throughout.
 
 ## Needed from Agent 1
 
@@ -48,3 +48,45 @@ Changes needed outside this branch's ownership.
 - **API: return `model` and `latency_ms` on `WebChatResponse`** (text and `/voice`). The demo badge shows "Model: gemini-3.6-flash via CAIMEx · 1.2s" when they are present; until then it shows "Via CAIMEx · 1.2s" timed in the browser and never guesses a model name.
 - **API: `/channels/webchat/voice` now receives real browser recordings**, `audio/webm;codecs=opus` (Chrome, Firefox) or `audio/mp4` (Safari). Verified with the mock provider only. Check the CAIMEx path with a WebM clip; the API image has ffmpeg if conversion is needed.
 - **ESLint should ignore `out/`.** After a static export build, `eslint .` lints the exported bundles and fails. Add `"out/**"` to the ignores in `apps/web/eslint.config.mjs`.
+
+# Handoff from feat/messaging
+
+Changes this branch needs in files it does not own. None block the demo.
+
+## apps/api/services/ledger.py
+
+1. **Use the catalogs for the last hard-coded strings.** The keys already exist in
+   `apps/api/i18n/{en,sn,nd}.json`:
+   - `_format_confirmation` -> `t("recorded", lang, entries=joined)`
+   - the moderation notice -> `t("moderation_blocked", trader_language)` (today it is
+     English-only, and `detected_lang` is available at that point)
+   - the clarification fallback -> `t("clarify_general", lang)`
+2. **Opt-in overwrites the chosen language.** On opt-in, `trader.language = detected_lang`.
+   "EHE" and "YEBO" detect as `en`, so a trader who chose Shona (or wrote their first
+   message in Shona) is switched to English on opt-in. Suggest
+   `trader.language = message_language(text, detected_lang) or trader.language`.
+3. **Make `_delete_all_trader_data` public** (`delete_all_trader_data`).
+   `channels/flow.py` imports the private name so there is one delete path.
+4. The `delete` branches in `_process_incoming_message_inner` are no longer reached from
+   either channel (`channels/flow.py` handles delete with a YES step first). They can go.
+5. The voice path calls `llm.extract_audio` before the PIN gate can run on the
+   transcript. Unavoidable for audio-direct, but if STT-first is acceptable the gate could
+   run on the transcript before extraction.
+
+## apps/api/llm/mock.py
+
+- `_clarify_text` duplicates `clarify_general` / `clarify_no_amount` from the catalogs;
+  switch to `t(...)` so the strings exist once.
+
+## apps/api/models.py (optional, post-hackathon)
+
+- Pending delete confirmations and rate-limit counters live in process memory (the API
+  runs one uvicorn process). With several workers they need a table or Redis.
+- A `language_locked` flag would let `language sn` stick even when the trader later
+  types English; today detection follows each message, as before.
+
+## apps/web
+
+- `delete my data` now answers with a confirmation prompt; the demo needs a second
+  message `YES` to delete.
+- ESLint `out/` ignore: same issue as noted under feat/web-polish above.

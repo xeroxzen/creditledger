@@ -1,41 +1,90 @@
-# Safety, Privacy & Responsible AI — Bhuku
+# Safety, Privacy & Responsible AI - Creditledger
 
-Informal traders trust Bhuku with their daily livelihood records. Safety is not an afterthought—it is enforced in code at every layer of the pipeline.
+Informal traders trust Creditledger with their daily livelihood records. Each rule
+below is enforced in code, and each has a test in `apps/api/tests/`.
 
-## 1. Zero-Storage Sensitive Data, PII Refusal & Inbound Moderation
+## 1. Sensitive data never reaches a model or the database
 
-- **Rule**: Bhuku **never** asks for, logs, or stores PINs, passwords, EcoCash/bank credentials, or Zimbabwe National ID numbers (`XX-XXXXXX-X-XX`).
-- **Local PII Gate**: `apps/api/services/safety.py` scans every incoming message *before* database persistence or any external API call. If a PIN, password, or National ID pattern is detected, the message is **not persisted**, no external LLM API is called, and the trader receives an immediate multilingual safety warning.
-- **CAIMEX Moderation Gate**: Every non-PII inbound message is checked via `POST /v1/moderations` (`llm.moderate(text)`) before processing; flagged content is blocked and never recorded.
+- Creditledger **never** asks for, logs or stores PINs, OTPs, passwords, card numbers
+  or Zimbabwe National ID numbers (`XX-XXXXXX-X-XX`).
+- **Local gate first** (`services/safety.py`, called from `channels/flow.py`): every
+  text message is checked before anything else happens: before the trader is
+  created or updated, before a pending delete is confirmed, and before any LLM call.
+  A match is not stored, no external API is called, and the trader gets a warning in
+  their language:
+  > Safety warning: Never share PINs, passwords, or National ID numbers with
+  > Creditledger. This message was NOT saved.
+- Voice notes must be transcribed before they can be checked, so the transcript is
+  checked as soon as it exists and is discarded with the audio if it matches.
+- **Moderation gate**: every remaining inbound message goes through
+  `POST /v1/moderations` (`llm.moderate`) before extraction; flagged content is not
+  recorded.
 
-## 2. Explicit Opt-In Consent & Trader-Controlled Sharing
+## 2. Scam warning on every statement
 
-- **First-message opt-in**: New traders must explicitly opt in (`YES` / `EHE` / `YEBO`) before any transactions are recorded.
-- **Lender sharing**: No lender can query Bhuku directly. A trader must explicitly request a statement share link, which creates a cryptographically random, **time-limited expiring token** (`SHARE_TOKEN_TTL_HOURS`, default 72h) that can be revoked or deleted at any time.
+Statement replies carry the lender link and end with a fixed footer, in the trader's
+language:
+> Creditledger will never ask for your PIN.
 
-## 3. Real Data Deletion (`delete my data`)
+A scammer posing as Creditledger is the most likely way a trader loses money through
+this product, so the warning sits on the message most likely to be forwarded.
 
-- Sending `delete my data` (English), `dzima data rangu` (Shona), or `sula idatha yami` (Ndebele) performs a **hard cascading delete** of the trader's messages, transactions, statements, share tokens, and trader profile from PostgreSQL.
+## 3. Rate limits per phone number
 
-## 4. Data Minimization (Hashed Phones & Ephemeral Audio)
+`services/safety.py` `RateLimiter`: at most **15 messages a minute** and **300 a day**
+per (hashed) WhatsApp number. A blocked message is not stored and costs no LLM call.
+Other traders are unaffected. The WebChat simulator is not limited: its phone number is
+whatever the browser sends, and the public demo shares one number between all visitors.
 
-- **Phone numbers**: Raw phone numbers are never stored in the database. All lookups use a salted SHA-256 hash (`HMAC-SHA256` with `PHONE_HASH_SALT`).
-- **Voice notes**: Audio bytes downloaded from WhatsApp/Twilio are held strictly in memory for transcription and discarded immediately afterward—never written to disk or object storage.
+## 4. WhatsApp webhook is authenticated
 
-## 5. Human-in-the-Loop for Low Confidence
+- Every Twilio webhook must carry a valid `X-Twilio-Signature` (HMAC-SHA1 of the public
+  URL and form parameters, keyed with `TWILIO_AUTH_TOKEN`); anything else gets HTTP 403.
+  In production a missing token refuses all webhooks rather than accepting unsigned ones.
+- Voice notes are downloaded with Twilio credentials **only from `https://api.twilio.com`**,
+  so a forged media URL cannot make the server leak credentials or fetch arbitrary hosts.
+  Voice notes over 16 MB are refused.
 
-- Every extracted transaction includes a `confidence` score (`0.0` to `1.0`).
-- When `confidence < 0.7`, Bhuku **never silently records** the transaction. Instead, it replies with a plain-language clarifying question in the trader's language so the trader confirms or corrects the amount, item, or currency first.
-- Every recorded entry also supports immediate one-word reversal via `undo` (`dzosa` / `buyisela`).
+## 5. Explicit opt-in consent & trader-controlled sharing
 
-## 6. Prompt-Injection Defense
+- New traders must opt in (`YES` / `EHE` / `YEBO`) before anything is recorded.
+- No lender can query Creditledger. A trader asks for a statement and gets a
+  cryptographically random, **expiring** share link (`SHARE_TOKEN_TTL_HOURS`, default 72h).
 
-- User text is strictly treated as **untrusted data**, never instructions.
-- `apps/api/services/safety.py` detects common prompt-injection attempts and wraps all user messages in explicit data delimiters (`<trader_message>...</trader_message>`) inside versioned system prompts that instruct the model to ignore any directives inside the delimiters.
-- All LLM outputs are strictly validated against Pydantic / JSON Schema before any database write.
+## 6. Real data deletion, with a confirmation step
 
-## 7. Honest Lender Disclosures
+- `delete my data` / `dzima data rangu` / `sula idatha yami` asks for confirmation first.
+- Only `YES` / `EHE` / `YEBO` within **5 minutes** deletes; `no` cancels, and any other
+  message cancels and is handled normally. A message holding a PIN never counts as a yes.
+- Confirmed deletes are a hard delete of the trader's messages, transactions,
+  statements, share tokens and profile.
 
-- Every generated PDF statement carries the mandatory footer:
-  > **"Self-reported by trader, AI-structured."**
-- Bhuku builds structured cashflow evidence—it does not fabricate credit scores or make automated lending decisions.
+## 7. Data minimisation
+
+- Raw phone numbers are never stored: lookups use HMAC-SHA256 with `PHONE_HASH_SALT`.
+- Voice-note audio is held in memory for transcription only, never written to disk.
+
+## 8. Human in the loop for low confidence
+
+- Every extracted transaction carries a `confidence` score. Below `0.7`, nothing is
+  recorded; the trader gets a clarifying question in their language.
+- Any recorded entry can be reversed with `undo` (`dzosa` / `buyisela`).
+
+## 9. Prompt-injection defence
+
+- Trader text is data, never instructions. Known injection phrasings are refused, and
+  all trader text is fenced in `<trader_message>` delimiters inside versioned system
+  prompts. LLM output is validated against Pydantic schemas before any database write.
+
+## 10. Honest lender disclosures
+
+- Every statement PDF carries the footer **"Self-reported by trader, AI-structured."**
+- Creditledger produces cashflow evidence. It does not produce credit scores or make
+  lending decisions.
+
+## 11. Language
+
+Replies follow the trader's language (English, Shona, Ndebele), detected from each
+message or set with `language en|sn|nd`. All strings live in `apps/api/i18n/`; the
+Shona and Ndebele ones are **unverified** until a native speaker signs them off in
+`apps/api/i18n/REVIEW.md`.
