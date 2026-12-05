@@ -25,7 +25,7 @@ DNS: an `A` record `api.creditledger.vectradynamics.com -> 167.233.54.253` (the 
    | `LLM_PROVIDER` | no | `caimex` (default). Set `mock` to demo without CAIMEx. |
    | `CORS_ORIGINS` | no | extra origins, comma separated. `https://creditledger-zw.pages.dev`, `*.creditledger-zw.pages.dev` previews and `http://localhost:3000` are always allowed. |
    | `CAIMEX_EXTRACT_MODEL` | no | `gemini-3.6-flash` (default) |
-   | `CAIMEX_FALLBACK_MODELS` | no | `gemini-3.5-flash-lite,qwen3-omni-30b-a3b-instruct` (default) |
+   | `CAIMEX_FALLBACK_MODELS` | no | `gemini-3.5-flash-lite` (default). Do not add `qwen3-omni-30b-a3b-instruct`: it ignores JSON mode and answers in prose |
    | `CAIMEX_AUDIO_MODEL` | no | `gemini-3.6-flash` (default) |
    | `CAIMEX_STT_MODEL` | no | `languages-lab-stt-large-1.3` (default); alternative `gpt-4o-transcribe` |
    | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | for WhatsApp voice notes | from the Twilio console |
