@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
-const BASE_URL = process.env.BASE_URL ?? "https://creditledger.pages.dev";
+const BASE_URL = process.env.BASE_URL ?? "https://creditledger-zw.pages.dev";
 const OUT_DIR = resolve(import.meta.dirname, "../submission/screenshots");
 const VIEWPORT = { width: 1500, height: 1000 };
 const ROUTES = [

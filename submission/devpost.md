@@ -21,10 +21,10 @@ Creditledger is a bookkeeper that lives in WhatsApp.
 
 - **Backend:** FastAPI, async SQLAlchemy, Alembic, PostgreSQL 16. Channel adapters for Twilio WhatsApp and a web chat share one pipeline: safety guard, then moderation, then extraction, then the ledger.
 - **AI on CAIMEx:** the official `openai` Python SDK pointed at `https://api.caimex.ai/v1`.
-  - `gemini-3.6-flash` on `/v1/chat/completions` with a strict JSON schema for extraction and weekly insights.
+  - `gemini-3.6-flash` on `/v1/chat/completions` in JSON mode for extraction and weekly insights. The schema travels in the prompt, because CAIMEx's Gemini models reject `json_schema`, and Pydantic validates every reply.
   - `gemini-3.6-flash` with `input_audio` for voice notes, in one call.
   - `languages-lab-stt-large-1.3` on `/v1/audio/transcriptions` as the fallback for voice notes.
-  - `gemini-3.5-flash-lite` and `qwen3-omni-30b-a3b-instruct` as fallback models.
+  - `gemini-3.5-flash-lite` as the fallback model.
   - `/v1/moderations` on every inbound message.
 - **Prompts** are versioned files (`extract_transactions_v1.md`, `weekly_insight_v1.md`), and every model output is validated with Pydantic before it reaches the database.
 - **Evals:** a multilingual extraction set (English, Shona, Ndebele, code-switched, ambiguous cases) scored by `make eval`. CI runs it on every PR with a mock provider.
@@ -59,6 +59,7 @@ Full details are in [SAFETY.md](../SAFETY.md).
 - **Two currencies in one message.** USD and ZiG often appear together, so totals, summaries, and the PDF all report each currency separately and never add them up.
 - **PIN detection without false positives.** "Sold 4 for $12" must be recorded, while "pin yangu ndi 48 29" must be blocked. The rules were rewritten several times against test cases.
 - **Voice latency.** Transcribing and then extracting took two round trips. Sending the audio directly to an audio-capable model takes one, and we kept STT as a fallback.
+- **Structured output on CAIMEx.** The Gemini models rejected `response_format: json_schema` with a 400, and the fallback model answered in prose. We moved to `json_object` mode with the schema in the prompt, and kept strict Pydantic validation on every reply.
 - **Budget limits.** We map CAIMEx `402` and `429` errors to a clear message for the trader instead of a crash.
 
 ## Accomplishments that we're proud of

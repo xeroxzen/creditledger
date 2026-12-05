@@ -4,7 +4,7 @@ These are changes outside my files that the submission docs depend on.
 
 ## Blocking for the demo
 
-1. **creditledger.pages.dev is not our app.** Every path returns a 469-byte SPA titled `credit-card-tracker`. The in-progress `deploy-web.yml` deploys `--project-name creditledger`. If another account already owns `creditledger.pages.dev`, Cloudflare gives the project a suffixed subdomain (`creditledger-xxx.pages.dev`), so check the URL after the first deploy. Until it serves `apps/web/out`, the README live links and `docs/screenshots.ts` fail. If the name is taken, tell me the real URL and I will update README, devpost, video script, and screenshots.
+1. **Live site is creditledger-zw.pages.dev** (`creditledger.pages.dev` belongs to someone else). README, video script, and `docs/screenshots.ts` point there. `/`, `/demo`, and `/statement` all serve, and the API answers with CORS for the Pages origin. Production holds the seeded demo trader, and the web pages now open on it even after newer traders message the service. Screenshots are in `submission/screenshots/`.
 2. ~~No `/statement` route~~ Added in this branch (`apps/web/src/app/statement/`). It works out the figures in the browser from the trader's transactions, using the same 30-day window as the PDF, and the Download PDF button calls the existing statement endpoint.
 3. **Model IDs in `.env.example` and `apps/api/config.py` defaults are not in the verified `/v1/models` list:** `caimex/auto`, `google/gemini-2.5-flash`, `auto-stt` (also the hard-coded `"auto-stt"` fallback in `apps/api/llm/caimex.py:65`). The README documents the verified IDs a working `.env` uses:
    - `CAIMEX_EXTRACT_MODEL=gemini-3.6-flash`

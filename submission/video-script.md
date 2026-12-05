@@ -2,7 +2,7 @@
 
 **Setup before recording**
 
-- Browser at 1500x1000. Tab 1: `https://creditledger.pages.dev/demo`, freshly seeded (`make seed`). Tab 2: `/statement`.
+- Browser at 1500x1000. Tab 1: `https://creditledger-zw.pages.dev/demo`, freshly seeded (`make seed`). Tab 2: `/statement`.
 - Phone with WhatsApp joined to the Twilio sandbox, mirrored to screen. Pre-record one Shona voice note (script below).
 - Terminal open in `apps/api` for the eval shot, with the font size raised.
 - Type each message exactly as written. Wait for the reply to land before speaking over it.
@@ -101,7 +101,7 @@ statement
 **Voice-over:**
 > "Every prompt change is scored against a multilingual eval set, [UPDATE: accuracy from RESULTS.md] on real CAIMEx models. Creditledger: bookkeeping in the app traders already use, and a first step to credit."
 
-**End card:** `creditledger.pages.dev` · github.com/xeroxzen/creditledger
+**End card:** `creditledger-zw.pages.dev` · github.com/xeroxzen/creditledger
 
 ---
 

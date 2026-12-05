@@ -152,6 +152,15 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 
 export const DEMO_TRADER_NAME = "Mai Chipo's Market Stall";
 
+/**
+ * The API lists traders newest first, so anyone who messages the service would
+ * otherwise replace the seeded demo trader on screen. Open on the demo trader
+ * when it exists, and on the newest trader when it does not.
+ */
+export function pickDefaultTrader<T extends { name: string }>(traders: T[]): T | undefined {
+  return traders.find((t) => t.name === DEMO_TRADER_NAME) ?? traders[0];
+}
+
 export const api = {
   health: () => fetchJson<Health>("/health"),
   listTraders: () => fetchJson<Trader[]>("/api/traders"),
