@@ -2,7 +2,200 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Direction
+  Product: a trader's cashbook, kept from WhatsApp messages and read by lenders.
+  Character: ruled, exact, unhurried.
+  World: ledger paper and two inks. Neutrals lean toward the pale green of account
+  book paper. Money in is written in dark ink, money out in red ink.
+  Moments: the phone chat on the demo page, and a freshly written ledger row.
+  Signature: every money view keeps US dollars and ZiG in separate columns.
+  Reference: Sophon density for the tables (14px body, three text tiers, hairlines),
+  with the ledger itself set on a white sheet the way Beautiful UI bounds its
+  records table: a one pixel ring, a 10px corner and no drop shadow.
+*/
+
+:root {
+  --canvas: #f6f7f4;
+  --surface: #ffffff;
+  --ink: #1c2621;
+  --ink-2: #55605a;
+  --ink-3: #6b746e;
+  --line: rgba(28, 38, 33, 0.09);
+  --line-strong: rgba(28, 38, 33, 0.18);
+  --accent: #1b6a4b;
+  --accent-strong: #15563c;
+  --out: #a63d2a;
+  --out-soft: #c98577;
+  --fresh: rgba(27, 106, 75, 0.09);
+  --wash: rgba(28, 38, 33, 0.04);
+
+  --chat-wall: #e7ebe3;
+  --chat-mine: #d7efd9;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-press: 120ms;
+  --t-ui: 180ms;
+  --t-enter: 260ms;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .figure {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "zero" 0;
+    letter-spacing: -0.01em;
+  }
+
+  /* Lead figures: the text face with lining tabular numerals, as on a printed statement. */
+  .figure-lead {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  /* The ledger page. Bounded by a ring only: no lining on one edge, no drop shadow. */
+  .sheet {
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .label {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-2);
+  }
+
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(27, 106, 75, 0.35);
+    text-underline-offset: 3px;
+  }
+
+  .skeleton {
+    border-radius: 6px;
+    background: linear-gradient(
+      90deg,
+      var(--wash) 0%,
+      rgba(28, 38, 33, 0.09) 45%,
+      var(--wash) 90%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.enter {
+  animation: enter var(--t-enter) var(--ease-out) both;
+}
+
+.bubble-in {
+  animation: bubble-in var(--t-ui) var(--ease-out) both;
+}
+
+.row-fresh {
+  animation: fresh 2.4s ease both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+@keyframes fresh {
+  from {
+    background-color: rgba(27, 106, 75, 0.2);
+  }
+  to {
+    background-color: var(--fresh);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes pixel {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .bubble-in {
+    animation: none;
+  }
+  .skeleton {
+    animation: none;
+  }
+  .row-fresh {
+    animation: none;
+    background-color: var(--fresh);
+  }
 }
