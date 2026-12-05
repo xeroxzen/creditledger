@@ -45,6 +45,10 @@ class TraderOut(BaseModel):
     created_at: datetime
 
 
+class TraderLookup(BaseModel):
+    phone: str = Field(min_length=3, max_length=40)
+
+
 class TransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -100,6 +104,26 @@ class StatementOut(BaseModel):
     share_token: str
     share_expires_at: datetime
     created_at: datetime
+
+
+class CurrencyTotalsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    income: Decimal
+    outflow: Decimal
+    net: Decimal
+
+
+class MonthSummaryOut(BaseModel):
+    """One calendar month of a trader's ledger, in local time (Africa/Harare)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    month: str  # "2026-11"
+    label: str  # "November 2026"
+    entry_count: int
+    active_trading_days: int
+    totals: dict[str, CurrencyTotalsOut]  # keys: "USD", "ZiG"
 
 
 class DailyChartPoint(BaseModel):
