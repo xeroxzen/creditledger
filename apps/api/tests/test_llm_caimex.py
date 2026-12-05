@@ -9,7 +9,7 @@ from openai import APIStatusError, RateLimitError
 
 from config import Settings
 from llm import get_llm_provider
-from llm.base import LLMQuotaExhaustedError, LLMRateLimitError
+from llm.base import LLMProviderError, LLMQuotaExhaustedError, LLMRateLimitError
 from llm.caimex import CaimexProvider
 from llm.mock import MockProvider
 from main import app
@@ -35,7 +35,7 @@ def _chat_completion_response(payload: dict) -> SimpleNamespace:
 
 
 @pytest.mark.asyncio
-async def test_caimex_extract_sends_json_schema_and_fallback_models() -> None:
+async def test_caimex_extract_sends_json_object_with_schema_prompt_and_fallback_models() -> None:
     mock_client = MagicMock()
     mock_client.chat.completions.create = AsyncMock(
         return_value=_chat_completion_response(
@@ -64,7 +64,10 @@ async def test_caimex_extract_sends_json_schema_and_fallback_models() -> None:
     assert res.transactions[0].item == "tomatoes"
     call_kwargs = mock_client.chat.completions.create.call_args.kwargs
     assert call_kwargs["model"] == "caimex/auto"
-    assert call_kwargs["response_format"]["type"] == "json_schema"
+    assert call_kwargs["response_format"] == {"type": "json_object"}
+    schema_msg = call_kwargs["messages"][-1]
+    assert schema_msg["role"] == "system"
+    assert '"transactions"' in schema_msg["content"]
     assert call_kwargs["extra_body"] == {
         "fallback_models": ["openai/gpt-4o-mini", "google/gemini-2.5-flash"]
     }
@@ -205,3 +208,52 @@ async def test_webchat_moderation_blocks_and_graceful_402_reply(
     assert r_402.status_code == 200
     assert "402" in r_402.json()["reply"]
     assert "budget" in r_402.json()["reply"].lower()
+
+
+def _raw_completion(content: str) -> SimpleNamespace:
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+
+@pytest.mark.asyncio
+async def test_caimex_extract_accepts_markdown_fenced_json() -> None:
+    payload = {"transactions": [], "clarifying_question": "How much?", "language": "en"}
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(
+        return_value=_raw_completion("```json\n" + json.dumps(payload) + "\n```")
+    )
+    provider = CaimexProvider(_make_settings(), client=mock_client)
+
+    res = await provider.extract("sold something")
+
+    assert res.clarifying_question == "How much?"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "content",
+    ["The extracted information is: sold tomatoes 5 usd.", '[{"type": "sale"}]'],
+)
+async def test_caimex_extract_raises_provider_error_on_bad_output(content: str) -> None:
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(return_value=_raw_completion(content))
+    provider = CaimexProvider(_make_settings(), client=mock_client)
+
+    with pytest.raises(LLMProviderError):
+        await provider.extract("sold tomatoes 5 usd")
+
+
+@pytest.mark.asyncio
+async def test_webchat_graceful_reply_when_llm_returns_prose(
+    client: AsyncClient, demo_phone: str
+) -> None:
+    class ProseProvider(MockProvider):
+        async def extract(self, text: str):
+            raise LLMProviderError("chat.completions.create returned non-JSON content")
+
+    app.dependency_overrides[get_llm_provider] = lambda: ProseProvider()
+    r = await client.post(
+        "/channels/webchat",
+        json={"phone": demo_phone, "text": "sold tomatoes $10"},
+    )
+    assert r.status_code == 200
+    assert r.json()["reply"] == LLMProviderError.user_message
