@@ -395,7 +395,7 @@ async def _process_incoming_message_inner(
     # Look before this message is stored: storing it is what closes the question.
     received_at = datetime.now(UTC)
     earlier_text: str | None = None
-    if text and cmd is None:
+    if text and cmd is None and settings.clarification_follow_up:
         earlier_text = await _pending_clarification(db, trader.id, received_at)
 
     # Persist inbound message (safe, opted-in). Timestamps are stamped here rather than left

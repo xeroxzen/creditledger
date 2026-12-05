@@ -17,7 +17,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import Settings
+from config import Settings, get_settings
 from llm.caimex import CaimexProvider
 from llm.mock import MockProvider
 from models import Message, Transaction
@@ -28,6 +28,13 @@ PHONE = "+263771555010"
 
 # The WhatsApp webhook opens its own database sessions; point them at the test database.
 pytestmark = pytest.mark.usefixtures("whatsapp_sessions")
+
+
+@pytest.fixture(autouse=True)
+def follow_up_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The follow-up is off by default until it is checked on the live model; these tests
+    cover it switched on."""
+    monkeypatch.setattr(get_settings(), "clarification_follow_up", True)
 
 
 class Chat:
@@ -189,6 +196,21 @@ async def test_answer_to_a_clarifying_question_completes_the_entry(
     assert tx.source_message_id == (await _inbound(db_session, "sale of tomatoes")).id
     assert (await chat.send("undo")) == "Undone: sale, tomatoes, $5.00 ↩️"
     assert await _transactions(db_session) == []
+
+
+async def test_with_the_switch_off_an_answer_is_read_on_its_own(
+    chat: Chat, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "clarification_follow_up", False)
+    extract = AsyncMock(wraps=MockProvider().extract)
+    monkeypatch.setattr(MockProvider, "extract", extract)
+
+    await chat.send("maybe 5")
+    await chat.send("sale of tomatoes")
+
+    # The answer goes to the model alone, exactly as it did before the follow-up existed.
+    assert [call.kwargs.get("earlier_text") for call in extract.await_args_list] == [None, None]
+    assert [call.args for call in extract.await_args_list] == [("maybe 5",), ("sale of tomatoes",)]
 
 
 @pytest.mark.parametrize(

@@ -25,6 +25,13 @@ from services.safety import fence_user_data
 logger = logging.getLogger("creditledger.llm.caimex")
 
 
+FOLLOW_UP_RULE = (
+    "- `<trader_message>` may hold two lines: an earlier unclear message, then the trader's "
+    "answer to your clarifying question about it. Read the two lines together as one message, "
+    "let the answer settle whatever was unclear, and never record the same entry twice."
+)
+
+
 def _audio_format_from_mime(content_type: str) -> str:
     lower = content_type.lower()
     if "wav" in lower:
@@ -176,6 +183,10 @@ class CaimexProvider(LLMProvider):
         # A follow-up is sent as the earlier unclear message and the answer on separate lines,
         # both inside the one <trader_message> fence: the earlier text is user data too.
         combined = f"{earlier_text}\n{text}" if earlier_text else text
+        if earlier_text:
+            # Only a follow-up gets this rule, so every other message is sent the prompt as
+            # it was evaluated.
+            system_prompt = f"{system_prompt.rstrip()}\n{FOLLOW_UP_RULE}\n"
         raw = await self.complete(
             messages=[
                 {"role": "system", "content": system_prompt},
