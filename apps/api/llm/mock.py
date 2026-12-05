@@ -201,8 +201,10 @@ def _extract_amount_and_currency(segment: str) -> tuple[float | None, str]:
     # Fallback: standalone number (only if not clearly a quantity followed by unit)
     nums = list(re.finditer(r"\b(\d+(?:\.\d{1,2})?)\b", lower))
     if nums:
-        # Take the last number as amount (e.g. "sold 3 tomatoes 12" -> 12)
-        return float(nums[-1].group(1)), "USD"
+        # Take the last number as amount (e.g. "sold 3 tomatoes 12" -> 12). The currency may
+        # be named away from the number, as in a follow-up answer: "5" then "it was in zig".
+        currency = "ZiG" if re.search(r"\b(?:zig|zwg|rtgs)\b", lower) else "USD"
+        return float(nums[-1].group(1)), currency
     return None, "USD"
 
 
@@ -335,6 +337,15 @@ def _extract_item(segment: str, tx_type: str | None) -> str:
     return "general goods"
 
 
+def _split_clauses(text: str) -> list[str]:
+    """Split a message into one clause per transaction."""
+    return [
+        s.strip()
+        for s in re.split(r"\s+(?:and|plus|futi|kanye)\s+|[,;]\s+|\s+\+\s+", text, flags=re.I)
+        if s.strip()
+    ]
+
+
 class MockProvider(LLMProvider):
     """Deterministic offline LLM, audio, translation, & moderation provider for tests/demos."""
 
@@ -357,8 +368,8 @@ class MockProvider(LLMProvider):
             return self._generate_insights(user_content)
         return self._extract_transactions(user_content)
 
-    async def extract(self, text: str) -> ExtractionResult:
-        raw = self._extract_transactions(text)
+    async def extract(self, text: str, earlier_text: str | None = None) -> ExtractionResult:
+        raw = self._extract_transactions(text, earlier_text=earlier_text)
         return ExtractionResult.model_validate(raw)
 
     async def extract_audio(
@@ -402,19 +413,25 @@ class MockProvider(LLMProvider):
                 )
         return ModerationResult(flagged=False)
 
-    def _extract_transactions(self, user_content: str) -> dict[str, Any]:
+    def _extract_transactions(
+        self, user_content: str, earlier_text: str | None = None
+    ) -> dict[str, Any]:
         m = re.search(r"<trader_message>(.*?)</trader_message>", user_content, re.DOTALL)
         raw_text = (m.group(1) if m else user_content).strip()
-        lang = detect_language(raw_text)
+        earlier = (earlier_text or "").strip()
+        lang = detect_language(f"{earlier} {raw_text}")
 
-        # Split multi-transaction clauses
-        segments = [
-            s.strip()
-            for s in re.split(
-                r"\s+(?:and|plus|futi|kanye)\s+|[,;]\s+|\s+\+\s+", raw_text, flags=re.I
-            )
-            if s.strip()
-        ]
+        segments = _split_clauses(raw_text)
+        if earlier:
+            # `raw_text` answers a clarifying question about `earlier`. An answer that gives no
+            # figure ("tomatoes, sale") only describes the earlier entry, so it stays in one
+            # piece; either way it completes the last clause of the earlier message.
+            answer = segments if re.search(r"\d", raw_text) else [raw_text]
+            segments = _split_clauses(earlier)
+            if segments and answer:
+                segments[-1] = f"{segments[-1]} {answer[0]}"
+                answer = answer[1:]
+            segments += answer
         if not segments:
             return {
                 "transactions": [],
@@ -422,6 +439,8 @@ class MockProvider(LLMProvider):
                 "language": lang,
             }
 
+        # In a follow-up the answer settles any hedging in the earlier message, so only a
+        # hedge in the answer itself keeps the entry uncertain.
         is_uncertain = any(re.search(pat, raw_text.lower()) for pat in UNCERTAIN_PATTERNS)
 
         transactions: list[dict[str, Any]] = []

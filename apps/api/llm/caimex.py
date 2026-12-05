@@ -171,12 +171,15 @@ class CaimexProvider(LLMProvider):
             )
         )
 
-    async def extract(self, text: str) -> ExtractionResult:
+    async def extract(self, text: str, earlier_text: str | None = None) -> ExtractionResult:
         system_prompt = load_prompt("extract_transactions", "v1")
+        # A follow-up is sent as the earlier unclear message and the answer on separate lines,
+        # both inside the one <trader_message> fence: the earlier text is user data too.
+        combined = f"{earlier_text}\n{text}" if earlier_text else text
         raw = await self.complete(
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": fence_user_data(text)},
+                {"role": "user", "content": fence_user_data(combined)},
             ],
             json_schema=ExtractionResult.model_json_schema(),
         )
