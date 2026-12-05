@@ -1,16 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { DM_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
-const display = Inter_Tight({
+/* Figtree: round, open letterforms at a light weight. One family for text and display. */
+const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = DM_Mono({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-mono",
   display: "swap",
-  weight: ["500", "600"],
+  weight: ["400", "500"],
 });
+
 
 export const metadata: Metadata = {
   title: {
@@ -27,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${display.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
         <a
           href="#main"
