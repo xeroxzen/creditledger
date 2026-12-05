@@ -113,7 +113,7 @@ async def run_evals(min_score: float = 0.0, compare_audio: bool = True) -> float
             if ok_d:
                 direct_passed += 1
 
-            # Path B: STT (auto-stt) -> Text extract
+            # Path B: STT (languages-lab-stt-large-1.3) -> Text extract
             t1 = time.perf_counter()
             transcript = await llm.transcribe(audio_bytes, content_type=mime)
             stt_extraction = await llm.extract(transcript)

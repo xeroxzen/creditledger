@@ -19,10 +19,10 @@ def _make_settings(**overrides: str) -> Settings:
     defaults = {
         "caimex_base_url": "https://api.caimex.ai/v1",
         "caimex_api_key": "test-key",
-        "caimex_extract_model": "caimex/auto",
-        "caimex_audio_model": "google/gemini-2.5-flash",
-        "caimex_fallback_models": "openai/gpt-4o-mini,google/gemini-2.5-flash",
-        "caimex_stt_model": "auto-stt",
+        "caimex_extract_model": "gemini-3.6-flash",
+        "caimex_audio_model": "qwen3-omni-30b-a3b-instruct",
+        "caimex_fallback_models": "gemini-3.5-flash-lite,gpt-4o-transcribe",
+        "caimex_stt_model": "languages-lab-stt-large-1.3",
     }
     defaults.update(overrides)
     return Settings(**defaults)
@@ -63,13 +63,13 @@ async def test_caimex_extract_sends_json_object_with_schema_prompt_and_fallback_
     assert len(res.transactions) == 1
     assert res.transactions[0].item == "tomatoes"
     call_kwargs = mock_client.chat.completions.create.call_args.kwargs
-    assert call_kwargs["model"] == "caimex/auto"
+    assert call_kwargs["model"] == "gemini-3.6-flash"
     assert call_kwargs["response_format"] == {"type": "json_object"}
     schema_msg = call_kwargs["messages"][-1]
     assert schema_msg["role"] == "system"
     assert '"transactions"' in schema_msg["content"]
     assert call_kwargs["extra_body"] == {
-        "fallback_models": ["openai/gpt-4o-mini", "google/gemini-2.5-flash"]
+        "fallback_models": ["gemini-3.5-flash-lite", "gpt-4o-transcribe"]
     }
 
 
@@ -101,10 +101,11 @@ async def test_caimex_extract_audio_direct_and_stt_fallback() -> None:
     assert direct_res.path_used == "audio_direct"
     assert direct_res.extraction.transactions[0].item == "tomatoes"
     assert (
-        direct_client.chat.completions.create.call_args.kwargs["model"] == "google/gemini-2.5-flash"
+        direct_client.chat.completions.create.call_args.kwargs["model"]
+        == "qwen3-omni-30b-a3b-instruct"
     )
 
-    # Path 2: Audio-direct fails -> falls back to auto-stt -> extract(text)
+    # Path 2: Audio-direct fails -> falls back to languages-lab-stt-large-1.3 -> extract(text)
     fallback_client = MagicMock()
     fallback_client.chat.completions.create = AsyncMock(
         side_effect=[
@@ -121,7 +122,10 @@ async def test_caimex_extract_audio_direct_and_stt_fallback() -> None:
     assert fb_res.path_used == "stt_fallback"
     assert fb_res.transcript == "ndatengesa madomasi $12"
     assert fb_res.extraction.transactions[0].item == "tomatoes"
-    assert fallback_client.audio.transcriptions.create.call_args.kwargs["model"] == "auto-stt"
+    assert (
+        fallback_client.audio.transcriptions.create.call_args.kwargs["model"]
+        == "languages-lab-stt-large-1.3"
+    )
 
 
 @pytest.mark.asyncio

@@ -92,7 +92,7 @@ class CaimexProvider(LLMProvider):
         self.api_key = settings.caimex_api_key
         self.extract_model = settings.caimex_extract_model
         self.audio_model = settings.caimex_audio_model
-        self.stt_model = settings.caimex_stt_model or "auto-stt"
+        self.stt_model = settings.caimex_stt_model or "languages-lab-stt-large-1.3"
         self.fallback_models = settings.caimex_fallback_model_list
         self.client = client or AsyncOpenAI(
             base_url=self.base_url,
@@ -151,7 +151,7 @@ class CaimexProvider(LLMProvider):
     async def extract_audio(
         self, audio_bytes: bytes, content_type: str = "audio/ogg"
     ) -> AudioExtractionResult:
-        """Send voice note directly to CAIMEX_AUDIO_MODEL; fall back to auto-stt -> extract."""
+        """Send voice note directly to CAIMEX_AUDIO_MODEL; fall back to languages-lab-stt-large-1.3 -> extract."""
         system_prompt = load_prompt("extract_transactions", "v1")
         audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
         audio_fmt = _audio_format_from_mime(content_type)
@@ -216,7 +216,7 @@ class CaimexProvider(LLMProvider):
                 self.stt_model,
             )
 
-        # Fallback: POST /v1/audio/transcriptions (model=auto-stt) -> extract(text)
+        # Fallback: POST /v1/audio/transcriptions (model=languages-lab-stt-large-1.3) -> extract(text)
         transcript = await self.transcribe(audio_bytes, content_type=content_type)
         extraction = await self.extract(transcript)
         return AudioExtractionResult(
