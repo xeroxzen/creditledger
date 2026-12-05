@@ -82,9 +82,10 @@ def _pick(lang: str, en: str, sn: str, nd: str) -> str:
 
 def format_money(amount: Decimal | float, currency: str) -> str:
     val = float(amount)
+    sign = "-" if val < 0 else ""
     if currency == "ZiG":
-        return f"ZiG {val:,.2f}"
-    return f"${val:,.2f}"
+        return f"{sign}ZiG {abs(val):,.2f}"
+    return f"{sign}${abs(val):,.2f}"
 
 
 def opted_in_message(lang: str = "en") -> str:

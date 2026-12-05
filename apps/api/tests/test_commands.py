@@ -158,3 +158,12 @@ async def test_delete_my_data_removes_everything(
 
     for model in (Trader, Message, Transaction, Statement):
         assert (await db_session.execute(select(model))).scalars().all() == []
+
+
+async def test_negative_net_puts_the_minus_sign_before_the_currency(
+    client: AsyncClient, demo_phone: str
+) -> None:
+    await _send(client, demo_phone, "bought stock $30 from Mbare and paid transport ZiG 150")
+    reply = (await _send(client, demo_phone, "today"))["reply"]
+    assert "net -$30.00" in reply
+    assert "net -ZiG 150.00" in reply
