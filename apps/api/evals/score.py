@@ -127,7 +127,7 @@ async def run_evals(min_score: float = 0.0, compare_audio: bool = True) -> float
     avg_direct_ms = sum(direct_latencies) / len(direct_latencies) if direct_latencies else 0.0
     avg_stt_ms = sum(stt_latencies) / len(stt_latencies) if stt_latencies else 0.0
 
-    print("=== Bhuku Multilingual Extraction Eval ===")
+    print("=== Creditledger Multilingual Extraction Eval ===")
     print(f"Provider: {type(llm).__name__} | Cases: {total} | Real audio files: {real_audio_count}")
     print("")
     print(f"{'Pipeline':<24} {'Passed':<10} {'Accuracy':<10} {'Avg Latency':<14} {'Notes'}")
@@ -157,7 +157,7 @@ async def run_evals(min_score: float = 0.0, compare_audio: bool = True) -> float
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Score Bhuku multilingual extraction and compare audio-direct vs STT->extract."
+        description="Score Creditledger multilingual extraction and compare audio-direct vs STT->extract."
     )
     parser.add_argument("--min-score", type=float, default=0.0, help="Fail if accuracy < min-score")
     parser.add_argument(

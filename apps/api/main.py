@@ -9,7 +9,7 @@ from routes.dashboard import router as dashboard_router
 settings = get_settings()
 
 app = FastAPI(
-    title="Bhuku (Creditledger) API",
+    title="Creditledger API",
     description="Informal trader WhatsApp & WebChat bookkeeping ledger and statement generator.",
     version="0.1.0",
 )
@@ -31,6 +31,6 @@ app.include_router(dashboard_router)
 async def health() -> dict[str, str]:
     return {
         "status": "ok",
-        "service": "bhuku-api",
+        "service": "creditledger-api",
         "llm_provider": settings.llm_provider,
     }
