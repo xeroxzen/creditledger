@@ -141,7 +141,8 @@ async def test_statement_command_creates_statement_with_share_link(
     assert "Monthly statement ready" in data["reply"]
     assert "USD: in $20.00, out $2.00, net $18.00" in data["reply"]
     assert "Active trading days: 1" in data["reply"]
-    assert f"/api/statements/share/{data['share_token']}/pdf" in data["reply"]
+    # The link must be absolute: a relative path cannot be opened from WhatsApp.
+    assert f"http://localhost:8000/api/statements/share/{data['share_token']}/pdf" in data["reply"]
     assert "expires in 72 hours" in data["reply"]
     assert (await db_session.execute(select(Statement))).scalars().one().id == data["statement_id"]
 

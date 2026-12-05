@@ -34,6 +34,7 @@ from services.commands import (
     undo_message,
     weekly_header,
 )
+from services.links import share_url
 from services.safety import (
     detect_prompt_injection,
     detect_sensitive_data,
@@ -400,7 +401,7 @@ async def _process_incoming_message_inner(
                 "ZiG": (stmt.total_income_zig, stmt.total_expenses_zig),
             },
             stmt.active_trading_days,
-            f"/api/statements/share/{stmt.share_token}/pdf",
+            share_url(stmt.share_token),
             settings.share_token_ttl_hours,
         )
         await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
