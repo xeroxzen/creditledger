@@ -1,4 +1,4 @@
-# Bhuku (Creditledger)
+# Creditledger
 
 > **"We turn the voice notes informal traders already send into the credit history they never had."**
 
