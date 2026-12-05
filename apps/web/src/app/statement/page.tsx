@@ -50,19 +50,17 @@ export default function StatementPage() {
 
   return (
     <div className="enter">
-      <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="kicker">For lenders</p>
-          <h1 className="display mt-4 text-[40px] text-ink sm:text-[56px]">Monthly statement</h1>
-          <p className="mt-3 max-w-[60ch] text-[15px] leading-6 text-ink-2">
-            What a lender sees when the trader shares a statement: the last {STATEMENT_DAYS} days
-            of the ledger, by currency, and how many of those days she traded.
+          <h1 className="display text-[28px] text-ink sm:text-[34px]">Monthly statement</h1>
+          <p className="mt-1 text-[13px] text-ink-2">
+            What a lender sees, last {STATEMENT_DAYS} days
           </p>
         </div>
         {state === "ready" && trader && <StatementActions traderId={trader.id} />}
       </header>
 
-      <div className="mt-10">
+      <div className="mt-8">
         {state === "loading" && (
           <div role="status" aria-label="Loading the statement" className="space-y-3">
             <div className="skeleton h-24" />
