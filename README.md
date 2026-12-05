@@ -57,6 +57,7 @@ Services:
 | `make test` | Run backend `pytest` suite and frontend tests |
 | `make lint` | Run `ruff`, `black --check`, `eslint`, and TypeScript checks |
 | `make eval` | Score extraction accuracy across the 30-case multilingual eval set |
+| `make check` | Run everything CI runs: strict installs, lint, tests, the eval gate, and a web build |
 
 ## Judge Demo Script (3 Minutes)
 
