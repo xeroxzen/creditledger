@@ -43,6 +43,7 @@ from services.safety import (
     prompt_injection_warning,
     sensitive_data_warning,
 )
+from services.timeutil import to_local
 
 logger = logging.getLogger("creditledger.ledger")
 
@@ -111,15 +112,30 @@ def _format_confirmation(txs: list[Transaction], lang: str) -> str:
 
 
 async def create_monthly_statement(
-    db: AsyncSession, trader: Trader, days: int = 30
+    db: AsyncSession,
+    trader: Trader,
+    days: int = 30,
+    *,
+    period: tuple[datetime, datetime] | None = None,
 ) -> tuple[Statement, list[Transaction]]:
+    """Create a statement for the last ``days`` days, or for an explicit ``period``.
+
+    ``period`` is an inclusive (start, end) pair of UTC instants, as given by
+    ``timeutil.month_bounds`` for a calendar month in the trader's local time. Its active
+    trading days are counted on the local calendar. The rolling window is unchanged.
+    """
     settings = get_settings()
     now = datetime.now(UTC)
-    period_start = now - timedelta(days=days)
+    if period is not None:
+        period_start, period_end = period
+        window = [Transaction.occurred_at >= period_start, Transaction.occurred_at <= period_end]
+    else:
+        period_start, period_end = now - timedelta(days=days), now
+        window = [Transaction.occurred_at >= period_start]
 
     result = await db.execute(
         select(Transaction)
-        .where(Transaction.trader_id == trader.id, Transaction.occurred_at >= period_start)
+        .where(Transaction.trader_id == trader.id, *window)
         .order_by(desc(Transaction.occurred_at))
     )
     txs = list(result.scalars().all())
@@ -140,12 +156,15 @@ async def create_monthly_statement(
         (tx.amount for tx in txs if tx.currency == "ZiG" and tx.tx_type in OUTFLOW_TYPES),
         Decimal("0.00"),
     )
-    active_days = len({tx.occurred_at.date() for tx in txs})
+    if period is not None:
+        active_days = len({to_local(tx.occurred_at).date() for tx in txs})
+    else:
+        active_days = len({tx.occurred_at.date() for tx in txs})
 
     stmt = Statement(
         trader_id=trader.id,
         period_start=period_start,
-        period_end=now,
+        period_end=period_end,
         total_income_usd=inc_usd,
         total_expenses_usd=exp_usd,
         net_usd=inc_usd - exp_usd,
