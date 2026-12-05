@@ -72,18 +72,9 @@ export default function StatementPage() {
 
   return (
     <div className="enter">
-      <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="kicker">Statement preview</p>
-          <h1 className="display mt-4 text-[40px] text-ink sm:text-[56px]">
-            <span className="reveal">
-              <span>What a lender sees</span>
-            </span>
-          </h1>
-          <p className="mt-4 max-w-[58ch] text-[15px] leading-6 text-ink-2">
-            The last 30 days of the ledger for {loaded.summary.trader.name}, laid out the way the
-            PDF prints it. The trader decides who receives it.
-          </p>
+          <h1 className="display text-[34px] text-ink sm:text-[40px]">Statement</h1>
         </div>
         {traders.length > 1 && (
           <Select

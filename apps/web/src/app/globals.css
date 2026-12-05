@@ -5,76 +5,71 @@
 /*
   Direction
   Product: a trader's cashbook, kept from WhatsApp messages and read by lenders.
-  Character: a clean shop counter in daylight. White, exact, with one loud colour.
-  World: the till. White counter, an orange price card, and the till roll the day's
-  takings are printed on.
-  Moments: the orange card holding the net figures, and a new line printing onto
-  the receipt.
-  Signature: the ledger is a till-roll receipt with a torn lower edge. Outflows carry
-  a minus sign, never a red colour.
-  Reference: Pin UI for display type and object-like components, in a white and
-  orange palette chosen by the owner; Sophon density inside the receipt.
+  Character: a native Apple app. Quiet, exact, soft-edged, nothing on screen that is not used.
+  World: iOS. System type, grouped white cards on a light grey canvas, hairline separators,
+  capsule buttons, a translucent bar, and one colour: orange.
+  Moments: the orange balance card, and a new line sliding into the ledger.
+  Signature: US dollars and ZiG always side by side, never added together.
+  Reference: Apple's Human Interface Guidelines (grouped lists, materials, system colours),
+  Wallet for the balance card, Messages and WhatsApp on iPhone for the chat.
 */
 
 :root {
-  --canvas: #ffffff;
-  --surface: #f5f4f0;
-  --surface-2: #eceae4;
-  --ink: #16140f;
-  --ink-2: rgba(22, 20, 15, 0.66);
-  --ink-3: rgba(22, 20, 15, 0.44);
-  --line: rgba(22, 20, 15, 0.09);
-  --line-strong: rgba(22, 20, 15, 0.18);
-  --accent: #ff5a1f;
-  --accent-strong: #f04a0e;
-  --on-accent: #1a0d05;
-  --neg: rgba(22, 20, 15, 0.66);
-  --out: #b3261e; /* errors and refusals only, never money */
-  --out-soft: rgba(22, 20, 15, 0.22);
-  --fresh: rgba(255, 90, 31, 0.14);
-  --wash: rgba(22, 20, 15, 0.045);
-
+  --canvas: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #fafafc;
+  --ink: #1d1d1f;
+  --ink-2: rgba(60, 60, 67, 0.72);
+  --ink-3: rgba(60, 60, 67, 0.48);
+  --line: rgba(60, 60, 67, 0.12);
+  --line-strong: rgba(60, 60, 67, 0.2);
+  --accent: #f56300;
+  --accent-strong: #e05a00;
+  --on-accent: #ffffff;
+  --neg: rgba(60, 60, 67, 0.72);
+  --out: #d70015; /* errors and refusals only, never money */
+  --out-soft: rgba(60, 60, 67, 0.2);
+  --fresh: rgba(245, 99, 0, 0.1);
+  --wash: rgba(118, 118, 128, 0.12);
   --paper: #ffffff;
 
-  /* Chat on a phone. Generic messenger colours, no brand assets. */
-  --chat-wall: #efeae2;
-  --chat-bar: #ffffff;
+  /* Chat on an iPhone. Generic messenger colours, no brand assets. */
+  --chat-wall: #f2efe9;
+  --chat-bar: rgba(249, 249, 249, 0.86);
   --chat-theirs: #ffffff;
-  --chat-mine: #d9fdd3;
-  --chat-send: #1daa61;
+  --chat-mine: #dcf8c6;
+  --chat-send: #34c759;
 
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --t-press: 120ms;
-  --t-ui: 180ms;
-  --t-enter: 520ms;
-  --stagger: 70ms;
+  /* The curve iOS uses for sheets and navigation. */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-press: 140ms;
+  --t-ui: 220ms;
+  --t-enter: 620ms;
+  --stagger: 60ms;
 }
 
-/* The orange card. Tokens flip to dark ink on orange, so components need no changes. */
+/* The orange card. Tokens flip to white on orange, so components need no changes. */
 .hero {
-  --ink: #1a0d05;
-  --ink-2: rgba(26, 13, 5, 0.74);
-  --ink-3: rgba(26, 13, 5, 0.58);
-  --line: rgba(26, 13, 5, 0.14);
-  --line-strong: rgba(26, 13, 5, 0.28);
-  --neg: rgba(26, 13, 5, 0.74);
-  --wash: rgba(26, 13, 5, 0.08);
+  --ink: #ffffff;
+  --ink-2: rgba(255, 255, 255, 0.86);
+  --ink-3: rgba(255, 255, 255, 0.64);
+  --line: rgba(255, 255, 255, 0.22);
+  --line-strong: rgba(255, 255, 255, 0.4);
+  --neg: rgba(255, 255, 255, 0.86);
+  --wash: rgba(255, 255, 255, 0.18);
   --surface: var(--accent);
   background: var(--accent);
   color: var(--ink);
 }
 .hero button,
 .hero a {
-  --accent: #1a0d05;
-  --accent-strong: #000000;
-  --on-accent: #ffffff;
+  --accent: #ffffff;
+  --accent-strong: #fff4ec;
+  --on-accent: #f56300;
 }
 
-/* Anything on the receipt uses ink for emphasis, so orange stays rare. */
 .paper {
   --surface: var(--paper);
-  --wash: rgba(22, 20, 15, 0.04);
-  --fresh: rgba(255, 90, 31, 0.2);
   background: var(--paper);
   color: var(--ink);
 }
@@ -88,10 +83,11 @@ html {
 body {
   background-color: var(--canvas);
   color: var(--ink);
-  font-size: 14.5px;
-  line-height: 21px;
-  letter-spacing: -0.005em;
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -105,89 +101,49 @@ p {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid rgba(245, 99, 0, 0.45);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: rgba(245, 99, 0, 0.22);
 }
 
 @layer components {
+  /* Amounts in a column: the text face with tabular numerals, as iOS sets them. */
   .figure {
-    font-family: var(--font-mono), ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "zero" 0;
     letter-spacing: -0.01em;
   }
 
-  /* Lead figures: the display face, tight, with lining tabular numerals. */
+  /* Lead figures: the rounded system face, light enough to stay calm at size. */
   .figure-lead {
-    font-family: var(--font-sans), system-ui, sans-serif;
-    font-variant-numeric: tabular-nums lining-nums;
-    font-weight: 500;
-    letter-spacing: -0.035em;
+    font-family: var(--font-rounded);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
+  /* Large titles. */
   .display {
-    font-family: var(--font-sans), system-ui, sans-serif;
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.02;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.028em;
+    line-height: 1.06;
   }
 
-  /* Section badge: a small marigold square and a mono label in a hairline box. */
-  .kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 26px;
-    padding: 0 10px 0 8px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 11px;
-    line-height: 1;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-    background: var(--wash);
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .kicker::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    background: var(--accent);
-  }
-
-  /* A quiet panel that sits in the flow: one step off the canvas, no border, no shadow. */
-  .panel {
-    background: var(--surface);
-    border-radius: 14px;
-  }
-
-  /* The receipt. Cream paper with a torn lower edge. */
+  /* A grouped card: white, generously rounded, no border and no shadow. */
+  .panel,
   .sheet {
     background: var(--surface);
-    border-radius: 3px 3px 0 0;
-    padding-bottom: 10px;
-    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
-      14px 100%;
-    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+    border-radius: 22px;
   }
 
-  /* The receipt lies on the counter: the shadow follows the torn edge. */
   .receipt {
-    filter: drop-shadow(0 0 1px rgba(22, 20, 15, 0.22)) drop-shadow(0 18px 24px rgba(22, 20, 15, 0.07));
+    min-width: 0;
   }
 
-  .label {
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--ink-2);
-  }
-
-  /* A small, quiet section label. Sentence case, text face. */
+  .label,
   .mono-label {
     font-size: 13px;
     line-height: 18px;
@@ -195,40 +151,32 @@ p {
   }
 
   .link {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 4px;
+    color: var(--accent);
+  }
+
+  /* Translucent bar material. */
+  .material {
+    background: rgba(245, 245, 247, 0.72);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
   }
 
   .skeleton {
-    border-radius: 6px;
+    border-radius: 12px;
     background: linear-gradient(90deg, var(--wash) 0%, var(--line-strong) 45%, var(--wash) 90%);
     background-size: 200% 100%;
     animation: shimmer 1.4s linear infinite;
-  }
-
-  /* Dot matrix behind the hero, fading out toward the content. */
-  .dots {
-    background-image: radial-gradient(rgba(26, 13, 5, 0.22) 1px, transparent 1.2px);
-    background-size: 14px 14px;
-    -webkit-mask-image: radial-gradient(120% 90% at 85% 0%, #000 0%, transparent 62%);
-    mask-image: radial-gradient(120% 90% at 85% 0%, #000 0%, transparent 62%);
-  }
-  .glow {
-    background: radial-gradient(closest-side, rgba(255, 90, 31, 0.22), transparent);
-    filter: blur(20px);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .link:hover {
-    text-decoration-thickness: 2.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
-/* One entrance per screen: children rise out of place in reading order. */
+/* One entrance per screen: sections settle upward in reading order. */
 .enter > * {
   animation: rise var(--t-enter) var(--ease-out) both;
 }
@@ -245,75 +193,60 @@ p {
   animation-delay: calc(var(--stagger) * 4);
 }
 
-/* A line of display text sliding up out of a mask. */
 .reveal {
   display: block;
-  overflow: hidden;
-  /* Room for descenders, which the tight line height would otherwise clip. */
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
-}
-.reveal > span {
-  display: block;
-  animation: slide-up 600ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
 }
 
 .bubble-in {
-  animation: bubble-in var(--t-ui) var(--ease-out) both;
+  transform-origin: bottom;
+  animation: bubble-in 380ms var(--ease-out) both;
 }
 
-/* A new line printing onto the receipt. */
+/* A new line arriving in the ledger. */
 .row-fresh {
   animation:
-    print 420ms var(--ease-out) both,
-    fresh 2.6s ease 200ms both;
+    print 520ms var(--ease-out) both,
+    fresh 2.8s ease 200ms both;
 }
 
 .bar-grow {
   transform-origin: bottom;
-  animation: grow 620ms var(--ease-out) both;
+  animation: grow 700ms var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 .bar-grow-down {
   transform-origin: top;
-  animation: grow 620ms var(--ease-out) both;
+  animation: grow 700ms var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-@keyframes slide-up {
-  from {
-    transform: translateY(105%);
+    transform: translateY(18px) scale(0.985);
   }
 }
 
 @keyframes bubble-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    transform: translateY(10px) scale(0.94);
   }
 }
 
 @keyframes print {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-12px);
   }
 }
 
 @keyframes fresh {
   from {
-    background-color: rgba(255, 90, 31, 0.5);
+    background-color: rgba(245, 99, 0, 0.26);
   }
   to {
-    background-color: var(--fresh);
+    background-color: transparent;
   }
 }
 
@@ -347,23 +280,21 @@ p {
   60%,
   100% {
     opacity: 0.3;
+    transform: translateY(0);
   }
   30% {
     opacity: 1;
+    transform: translateY(-2px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .enter > *,
-  .reveal > span,
   .bubble-in,
   .bar-grow,
   .bar-grow-down,
-  .skeleton {
-    animation: none;
-  }
+  .skeleton,
   .row-fresh {
     animation: none;
-    background-color: var(--fresh);
   }
 }

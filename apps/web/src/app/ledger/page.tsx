@@ -179,7 +179,7 @@ export default function DashboardPage() {
   return (
     <div className="enter">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="display text-[28px] text-ink sm:text-[34px]">{trader.name}</h1>
+        <h1 className="display text-[34px] text-ink sm:text-[40px]">{trader.name}</h1>
         <div className="flex items-center gap-2">
           {traders.length > 1 && (
             <Select
@@ -231,7 +231,7 @@ export default function DashboardPage() {
 
       <section
         aria-label="Net position, last 30 days"
-        className="hero mt-8 rounded-[20px] px-6 py-8 sm:px-10 sm:py-10"
+        className="hero mt-6 rounded-[28px] px-7 py-8 sm:px-10 sm:py-10"
       >
         <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <MoneySummary summary={summary} />
@@ -239,13 +239,13 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section aria-labelledby="cashflow-title" className="min-w-0">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section aria-labelledby="cashflow-title" className="panel min-w-0 px-6 py-6">
           <div className="flex items-center justify-between gap-4">
-            <h2 id="cashflow-title" className="mono-label">
-              Cashflow, 14 days
+            <h2 id="cashflow-title" className="text-[20px] font-semibold tracking-[-0.02em] text-ink">
+              Cashflow
             </h2>
-            <div className="flex gap-1" role="group" aria-label="Currency">
+            <div className="flex rounded-[9px] bg-wash p-0.5" role="group" aria-label="Currency">
               {(["USD", "ZiG"] as const).map((code) => (
                 <button
                   key={code}
@@ -253,8 +253,10 @@ export default function DashboardPage() {
                   aria-pressed={chartCurrency === code}
                   onClick={() => setChartCurrency(code)}
                   className={cn(
-                    "h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
-                    chartCurrency === code ? "bg-ink text-canvas" : "text-ink-2 hover:text-ink",
+                    "h-7 min-w-[56px] rounded-[7px] px-3 text-[13px] font-medium transition-[background-color,box-shadow] duration-200",
+                    chartCurrency === code
+                      ? "bg-white text-ink shadow-[0_3px_8px_rgba(0,0,0,0.12),0_3px_1px_rgba(0,0,0,0.04)]"
+                      : "text-ink",
                   )}
                 >
                   {code}
@@ -272,16 +274,16 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section aria-labelledby="insights-title" className="min-w-0">
-          <h2 id="insights-title" className="mono-label">
+        <section aria-labelledby="insights-title" className="panel min-w-0 px-6 py-6">
+          <h2 id="insights-title" className="text-[20px] font-semibold tracking-[-0.02em] text-ink">
             This week
           </h2>
           {summary.insights.length ? (
-            <ul className="mt-6 grid gap-5">
+            <ul className="mt-4 divide-y divide-line">
               {summary.insights.slice(0, 3).map((insight, index) => (
                 <li
                   key={index}
-                  className="text-[17px] leading-[26px] tracking-[-0.015em] text-ink"
+                  className="py-3 text-[15px] leading-[21px] text-ink first:pt-0 last:pb-0"
                   lang={trader.language}
                 >
                   {insight}
@@ -294,7 +296,7 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <section aria-label="Ledger" className="mx-auto mt-20 max-w-[760px]">
+      <section aria-label="Ledger" className="mt-4">
         <LedgerTable
           heading="Ledger"
           transactions={transactions}
@@ -325,7 +327,7 @@ function TradingDays({ transactions }: { transactions: Transaction[] }) {
   return (
     <div className="min-w-0">
       <p className="mono-label">Trading days</p>
-      <p className="mt-1 text-[44px] leading-[1] text-ink sm:text-[60px] xl:text-[72px]">
+      <p className="mt-1 text-[40px] leading-[1.05] text-ink sm:text-[52px] lg:text-[60px]">
         <span className="figure-lead">{activeCount}</span>
         <span className="ml-2 text-[15px] tracking-normal text-ink-2">of 30</span>
       </p>
@@ -338,7 +340,7 @@ function TradingDays({ transactions }: { transactions: Transaction[] }) {
           <span
             key={d.date.toISOString()}
             title={`${formatDay(d.date)}: ${d.active ? "entries recorded" : "no entries"}`}
-            className={cn("h-3 rounded-[1px]", d.active ? "bg-ink" : "bg-line-strong")}
+            className={cn("h-3 rounded-full", d.active ? "bg-ink" : "bg-line-strong")}
           />
         ))}
       </div>

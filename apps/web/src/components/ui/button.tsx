@@ -4,18 +4,18 @@ import { cn } from "@/lib/utils";
 
 /* Touch sizes are 44px tall. From the sm breakpoint up they tighten to desktop sizes. */
 const buttonVariants = cva(
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100",
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full text-[15px] font-semibold transition-[background-color,color,transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.96] active:opacity-80 disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100",
   {
     variants: {
       variant: {
         default: "bg-accent text-onaccent hover:bg-accent-strong",
-        outline: "bg-wash text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-line",
+        outline: "bg-wash text-accent hover:bg-line",
         ghost: "text-ink-2 hover:bg-wash hover:text-ink",
-        danger: "bg-wash text-out shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-line",
+        danger: "bg-wash text-out hover:bg-line",
       },
       size: {
-        default: "h-11 px-4 sm:h-9 sm:px-3.5",
-        sm: "h-11 px-3 sm:h-8 sm:px-2.5 sm:text-[13px]",
+        default: "h-11 px-5 sm:h-10 sm:px-[18px]",
+        sm: "h-11 px-4 sm:h-8 sm:px-3.5 sm:text-[14px]",
         icon: "h-11 w-11 sm:h-9 sm:w-9",
       },
     },

@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 
-/* Figtree: round, open letterforms at a light weight. One family for text and display. */
-const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const mono = DM_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-  weight: ["400", "500"],
-});
-
+/*
+  Apple's system faces, with no web font download. On other platforms the stack falls back
+  to the platform's own interface face.
+*/
+const FONT_VARS = {
+  "--font-sans":
+    '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif',
+  "--font-display":
+    '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif',
+  "--font-rounded":
+    'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif',
+  "--font-mono": 'ui-monospace, "SF Mono", Menlo, monospace',
+} as React.CSSProperties;
 
 export const metadata: Metadata = {
   title: {
@@ -23,12 +26,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#f5f5f7",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" style={FONT_VARS}>
       <body className="font-sans">
         <a
           href="#main"
@@ -37,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Navbar />
-        <main id="main" className="mx-auto w-full max-w-[1360px] px-4 pb-24 pt-8 sm:px-6 lg:px-8">
+        <main id="main" className="mx-auto w-full max-w-[1120px] px-5 pb-28 pt-10 sm:px-6">
           {children}
         </main>
       </body>

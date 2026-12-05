@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/demo", label: "Live demo" },
+  { href: "/demo", label: "Demo" },
   { href: "/ledger", label: "Ledger" },
   { href: "/statement", label: "Statement" },
 ];
@@ -20,20 +20,14 @@ export function Navbar() {
   const pathname = usePathname() ?? "/";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-control">
-          <span
-            aria-hidden="true"
-            className="display flex h-8 w-8 items-center justify-center rounded-[8px] bg-accent text-[16px] text-onaccent"
-          >
-            C
-          </span>
-          <span className="display text-[17px] text-ink">Creditledger</span>
+    <header className="material sticky top-0 z-30">
+      <div className="mx-auto flex h-[52px] w-full max-w-[1120px] items-center justify-between gap-4 px-5 sm:px-6">
+        <Link href="/" className="display shrink-0 rounded-[8px] text-[19px] text-ink">
+          Creditledger
         </Link>
 
         <nav aria-label="Main" className="-mr-2 overflow-x-auto">
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center">
             {LINKS.map((link) => {
               const active = isActive(pathname, link.href);
               return (
@@ -42,10 +36,8 @@ export function Navbar() {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-11 items-center whitespace-nowrap rounded-control px-3 text-[14px] transition-colors duration-150 sm:h-9",
-                      active
-                        ? "bg-wash font-medium text-ink"
-                        : "text-ink-2 hover:bg-wash hover:text-ink",
+                      "flex h-11 items-center whitespace-nowrap rounded-full px-3.5 text-[14px] transition-colors duration-200",
+                      active ? "text-ink" : "text-ink-2 hover:text-ink",
                     )}
                   >
                     {link.label}

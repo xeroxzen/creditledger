@@ -4,6 +4,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   Check,
+  ChevronLeft,
+  Plus,
   CheckCheck,
   Clock,
   FileText,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn, formatClock, formatTime } from "@/lib/utils";
 import { useVoiceRecorder, type VoiceClip } from "@/lib/use-voice-recorder";
+import { IPhone } from "@/components/iphone";
 
 export interface ChatBubble {
   id: string;
@@ -127,8 +130,8 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
     <li className={cn("bubble-in flex", mine ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[84%] rounded-[14px] px-3 pb-1.5 pt-2 text-[14.5px] leading-[20px] text-ink shadow-[0_1px_0.5px_rgba(22,20,15,0.13)]",
-          mine ? "rounded-tr-[4px] bg-chat-mine" : "rounded-tl-[4px] bg-chat-theirs",
+          "max-w-[82%] rounded-[19px] px-3.5 pb-1.5 pt-2 text-[15px] leading-[20px] text-ink",
+          mine ? "rounded-br-[6px] bg-chat-mine" : "rounded-bl-[6px] bg-chat-theirs",
         )}
       >
         {bubble.blocked && (
@@ -149,9 +152,9 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
             href={bubble.statementUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 flex items-center gap-2.5 rounded-[8px] bg-wash px-2.5 py-2 transition-colors duration-150 hover:bg-line"
+            className="mt-2 flex items-center gap-2.5 rounded-[12px] bg-wash px-2.5 py-2 transition-colors duration-150 hover:bg-line"
           >
-            <FileText className="h-5 w-5 shrink-0 text-out" strokeWidth={1.5} />
+            <FileText className="h-5 w-5 shrink-0 text-accent" strokeWidth={1.5} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium leading-[18px]">
                 Monthly statement
@@ -162,7 +165,7 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
         )}
 
         {bubble.meta && (
-          <p className="figure mt-1.5 inline-flex rounded-[5px] bg-wash px-1.5 py-0.5 text-[10.5px] leading-[14px] text-ink-2">
+          <p className="mt-1 text-[11px] leading-[14px] text-ink-3">
             {bubble.meta}
           </p>
         )}
@@ -186,7 +189,7 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
                   <Check className="h-3.5 w-3.5" strokeWidth={2} aria-label="Sent" />
                 ) : (
                   <CheckCheck
-                    className="h-3.5 w-3.5 text-[#53bdeb]"
+                    className="h-3.5 w-3.5 text-[#0a84ff]"
                     strokeWidth={2}
                     aria-label="Read"
                   />
@@ -200,7 +203,7 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
 }
 
 const ROUND_BUTTON =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform duration-150 active:scale-[0.97] disabled:opacity-60 motion-reduce:active:scale-100";
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.9] disabled:opacity-50 motion-reduce:active:scale-100 before:absolute before:-inset-1.5 relative";
 
 function Composer({
   waiting,
@@ -224,11 +227,11 @@ function Composer({
   };
 
   return (
-    <div className="bg-chat-wall px-3 pb-4 pt-1.5">
+    <div className="material px-2.5 pb-1 pt-2" style={{ background: "var(--chat-bar)" }}>
       {recorder.error && (
         <p
           role="alert"
-          className="mb-2 rounded-[8px] bg-chat-bar px-3 py-2 text-[12.5px] leading-[18px] text-out"
+          className="mb-2 rounded-[12px] bg-white px-3 py-2 text-[12.5px] leading-[18px] text-out"
         >
           {recorder.error}{" "}
           <button
@@ -251,12 +254,12 @@ function Composer({
             type="button"
             onClick={recorder.cancel}
             aria-label="Discard recording"
-            className={cn(ROUND_BUTTON, "bg-chat-bar text-ink-2")}
+            className={cn(ROUND_BUTTON, "text-ink-2")}
           >
             <Trash2 className="h-5 w-5" strokeWidth={1.75} />
           </button>
           <p
-            className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-chat-bar px-4"
+            className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-3.5 shadow-[inset_0_0_0_0.5px_var(--line-strong)]"
             role="status"
           >
             <span
@@ -264,7 +267,7 @@ function Composer({
               aria-hidden="true"
             />
             <span className="figure text-[15px] text-ink">{formatClock(recorder.seconds)}</span>
-            <span className="truncate text-[13px] text-ink-2">Recording. Tap stop to send</span>
+            <span className="truncate text-[13px] text-ink-2">Recording</span>
           </p>
           <button
             type="button"
@@ -278,7 +281,7 @@ function Composer({
         </div>
       ) : (
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (!hasText || waiting) return;
@@ -286,6 +289,9 @@ function Composer({
             setDraft("");
           }}
         >
+          <span aria-hidden="true" className="flex h-9 w-7 shrink-0 items-center justify-center text-ink-2">
+            <Plus className="h-6 w-6" strokeWidth={1.5} />
+          </span>
           <label className="sr-only" htmlFor="chat-draft">
             Message
           </label>
@@ -296,7 +302,7 @@ function Composer({
             placeholder="Message"
             autoComplete="off"
             enterKeyHint="send"
-            className="h-11 min-w-0 flex-1 rounded-full bg-chat-bar px-4 text-base text-ink placeholder:text-ink-3 sm:text-[15px]"
+            className="h-9 min-w-0 flex-1 rounded-full bg-white px-3.5 text-base text-ink shadow-[inset_0_0_0_0.5px_var(--line-strong)] placeholder:text-ink-3 sm:text-[15px]"
           />
           {hasText ? (
             <button
@@ -351,8 +357,11 @@ export function PhoneChat({
   onSendSample,
   onRetry,
   traderName,
+  suggestions = [],
   className,
 }: {
+  /** Example messages offered as one-tap chips above the keyboard. */
+  suggestions?: string[];
   bubbles: ChatBubble[];
   waiting: boolean;
   onSend: (text: string) => void;
@@ -374,25 +383,21 @@ export function PhoneChat({
   const firstRecent = bubbles.findIndex((b) => !b.earlier);
 
   return (
-    <section
-      aria-label={`${traderName}'s chat with Creditledger`}
-      className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-phone bg-chat-wall shadow-[0_0_0_9px_#16140f,0_0_0_10px_rgba(22,20,15,0.25),0_40px_70px_-30px_rgba(22,20,15,0.45)]",
-        className,
-      )}
-    >
-      <header className="flex items-center gap-3 bg-chat-bar px-4 pb-2.5 pt-4 text-ink">
+    <IPhone aria-label={`${traderName}'s chat with Creditledger`} className={className}>
+      <header
+        className="material relative z-10 flex shrink-0 items-center gap-2 px-2 pb-2 shadow-[0_0.5px_0_var(--line-strong)]"
+        style={{ background: "var(--chat-bar)" }}
+      >
+        <ChevronLeft aria-hidden="true" className="h-7 w-7 shrink-0 text-accent" strokeWidth={2} />
         <span
           aria-hidden="true"
-          className="display flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-[17px] text-onaccent"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-[16px] font-semibold text-white"
         >
           C
         </span>
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-medium leading-5">Creditledger</p>
-          <p className="truncate text-[12px] leading-4 text-ink-2">
-            {waiting ? "typing" : `Chat on ${traderName}'s phone`}
-          </p>
+          <p className="truncate text-[16px] font-semibold leading-5 text-ink">Creditledger</p>
+          <p className="truncate text-[12px] leading-4 text-ink-2">{waiting ? "typing…" : "online"}</p>
         </div>
       </header>
 
@@ -411,15 +416,35 @@ export function PhoneChat({
         </ul>
       </div>
 
+      {suggestions.length > 0 && (
+        <ul
+          aria-label="Example messages"
+          className="flex shrink-0 gap-2 overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {suggestions.map((text) => (
+            <li key={text} className="shrink-0">
+              <button
+                type="button"
+                disabled={waiting}
+                onClick={() => onSend(text)}
+                className="h-8 whitespace-nowrap rounded-full bg-white px-3 text-[13px] text-ink shadow-[0_0_0_0.5px_var(--line-strong)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.95] disabled:opacity-50"
+              >
+                {text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <Composer waiting={waiting} onSend={onSend} onRecord={onRecord} onSendSample={onSendSample} />
-    </section>
+    </IPhone>
   );
 }
 
 function DayChip({ label, className }: { label: string; className: string }) {
   return (
     <li className={cn("flex justify-center", className)} aria-hidden="true">
-      <span className="rounded-[7px] bg-chat-bar px-2.5 py-1 text-[11.5px] leading-4 text-ink-2">
+      <span className="px-2.5 py-1 text-[12px] font-medium leading-4 text-ink-3">
         {label}
       </span>
     </li>
@@ -432,7 +457,7 @@ function TypingDots() {
       <span
         role="status"
         aria-label="Creditledger is typing"
-        className="flex items-center gap-1 rounded-[14px] rounded-tl-[4px] bg-chat-theirs px-3.5 py-3"
+        className="flex items-center gap-1 rounded-[19px] rounded-bl-[6px] bg-chat-theirs px-3.5 py-3"
       >
         {[0, 1, 2].map((i) => (
           <span

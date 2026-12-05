@@ -35,14 +35,15 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
-        display: ["var(--font-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)"],
+        mono: ["var(--font-mono)"],
+        display: ["var(--font-display)"],
+        rounded: ["var(--font-rounded)"],
       },
       borderRadius: {
-        chip: "4px",
-        control: "7px",
-        card: "14px",
+        chip: "8px",
+        control: "12px",
+        card: "22px",
         phone: "38px",
       },
       boxShadow: {

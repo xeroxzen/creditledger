@@ -64,12 +64,12 @@ export function CashflowChart({
         <div className="mt-3" aria-hidden="true" onPointerLeave={() => setActiveKey(null)}>
           <div className="relative">
             {maxIn > 0 && (
-              <span className="figure absolute left-0 top-0 -translate-y-1/2 bg-canvas pr-1.5 text-[11px] leading-none text-ink-3">
+              <span className="figure absolute left-0 top-0 -translate-y-1/2 bg-surface pr-1.5 text-[11px] leading-none text-ink-3">
                 {formatMoneyShort(maxIn, currency)}
               </span>
             )}
             {maxOut > 0 && (
-              <span className="figure absolute bottom-0 left-0 translate-y-1/2 bg-canvas pr-1.5 text-[11px] leading-none text-ink-3">
+              <span className="figure absolute bottom-0 left-0 translate-y-1/2 bg-surface pr-1.5 text-[11px] leading-none text-ink-3">
                 {formatMoneyShort(maxOut, currency)}
               </span>
             )}
@@ -97,7 +97,7 @@ export function CashflowChart({
                       >
                         <span
                           className={cn(
-                            "bar-grow w-[54%] max-w-[18px] rounded-t-[2px]",
+                            "bar-grow w-[54%] max-w-[18px] rounded-t-[4px]",
                             isLast ? "bg-accent" : "bg-ink",
                           )}
                           style={{
@@ -108,7 +108,7 @@ export function CashflowChart({
                       </span>
                       <span className="flex w-full justify-center" style={{ height: downHeight }}>
                         <span
-                          className="bar-grow-down w-[54%] max-w-[18px] rounded-b-[2px] bg-out-soft"
+                          className="bar-grow-down w-[54%] max-w-[18px] rounded-b-[4px] bg-out-soft"
                           style={{
                             height: Math.round(p.moneyOut * scale),
                             ["--d" as string]: `${index * 28 + 120}ms`,

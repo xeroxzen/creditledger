@@ -278,7 +278,7 @@ function EntryName({ tx, fresh }: { tx: Transaction; fresh: boolean }) {
     <>
       <span className="text-ink">{tx.item}</span>
       {tx.quantity ? <span className="figure ml-1.5 text-[12px] text-ink-3">×{tx.quantity}</span> : null}
-      {fresh && <span className="figure ml-2 bg-ink px-1.5 py-0.5 text-[10px] uppercase tracking-[0.04em] text-paper">New</span>}
+      {fresh && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">New</span>}
     </>
   );
 }
@@ -310,7 +310,7 @@ export function LedgerTable({
   if (!transactions.length) {
     return (
       <div className={cn("receipt", className)}>
-      <div className="paper sheet px-4 py-10 text-center">
+      <div className="sheet px-4 py-12 text-center">
         <LedgerSpot quiet className="mx-auto mb-4" />
         <p className="font-medium text-ink">No entries yet</p>
         <p className="mx-auto mt-1 max-w-sm text-[13px] text-ink-2">
@@ -338,11 +338,10 @@ export function LedgerTable({
 
   return (
     <div className={cn("receipt flex min-h-0 flex-col", className)}>
-    <div className="paper sheet min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+    <div className="sheet min-h-0 flex-1 overflow-hidden">
       {heading && (
-        <div className="border-b border-dashed border-line-strong px-5 py-4">
-          <p className="text-[15px] text-ink">{heading}</p>
-          <p className="text-[12px] text-ink-3">Self-reported by trader, AI-structured</p>
+        <div className="px-5 pb-2 pt-5">
+          <p className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{heading}</p>
         </div>
       )}
       {/* Phone widths: one line per entry, amount signed on the right. */}
@@ -435,11 +434,11 @@ export function LedgerTable({
               <tr
                 key={tx.id}
                 className={cn(
-                  "group h-[44px] border-b border-line last:border-0",
+                  "group h-[52px] border-b border-line last:border-0",
                   fresh ? "row-fresh" : "transition-colors duration-150 hover:bg-wash",
                 )}
               >
-                <td className="figure whitespace-nowrap py-2 pr-3 text-[13px] text-ink-2">
+                <td className="figure whitespace-nowrap py-2 pr-3 text-[14px] text-ink-2">
                   {formatDay(parseApiDate(tx.occurred_at))}
                 </td>
                 <td className="truncate py-2 pr-3" title={tx.counterparty ? `${tx.item}, ${tx.counterparty}` : tx.item}>
@@ -490,7 +489,7 @@ export function LedgerTable({
         </tbody>
       </table>
 
-      <div className="flex min-h-[48px] items-center justify-between gap-3 border-t border-dashed border-line-strong px-5 py-1.5">
+      <div className="flex min-h-[52px] items-center justify-between gap-3 border-t border-line px-5 py-2">
         <p className="text-[13px] text-ink-3">
           <span className="figure">{transactions.length}</span>{" "}
           {transactions.length === 1 ? "entry" : "entries"}

@@ -78,8 +78,8 @@ function CurrencyBlock({
         className={cn(
           "mt-1 text-ink",
           compact
-            ? "text-[30px] leading-[1.05] sm:text-[34px]"
-            : "text-[44px] leading-[1] sm:text-[60px] xl:text-[72px]",
+            ? "text-[30px] leading-[1.1] sm:text-[36px]"
+            : "text-[40px] leading-[1.05] sm:text-[52px] lg:text-[60px]",
         )}
       >
         <Money value={net} currency={currency} lead />
