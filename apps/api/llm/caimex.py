@@ -1,15 +1,19 @@
 import base64
 import json
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Literal
 
 import httpx
 from openai import APIStatusError, AsyncOpenAI, RateLimitError
+from pydantic import ValidationError
 
 from config import Settings
 from llm.base import (
     AudioExtractionResult,
     LLMProvider,
+    LLMProviderError,
     LLMQuotaExhaustedError,
     LLMRateLimitError,
     ModerationResult,
@@ -18,7 +22,7 @@ from prompts import load_prompt
 from schemas import ExtractionResult
 from services.safety import fence_user_data
 
-logger = logging.getLogger("bhuku.llm.caimex")
+logger = logging.getLogger("creditledger.llm.caimex")
 
 
 def _audio_format_from_mime(content_type: str) -> str:
@@ -32,6 +36,41 @@ def _audio_format_from_mime(content_type: str) -> str:
     if "webm" in lower:
         return "webm"
     return "ogg"
+
+
+def _with_schema(messages: list[dict[str, Any]], schema: dict[str, Any]) -> list[dict[str, Any]]:
+    """Fold the JSON Schema into the first system message.
+
+    CAIMEx Gemini models reject response_format=json_schema (HTTP 400), so the
+    schema travels in the prompt and the request uses json_object mode. It must
+    share the first system message: with a second system message, CAIMEx Gemini
+    drops the first one's rules (item names came back untranslated).
+    """
+    instruction = (
+        "Respond with a single JSON object and nothing else. "
+        "It must conform to this JSON Schema:\n" + json.dumps(schema)
+    )
+    for index, message in enumerate(messages):
+        if message["role"] == "system":
+            merged = {**message, "content": f"{message['content']}\n\n{instruction}"}
+            return [*messages[:index], merged, *messages[index + 1 :]]
+    return [{"role": "system", "content": instruction}, *messages]
+
+
+def _parse_json_object(content: str, operation: str) -> dict[str, Any]:
+    text = content.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0].strip()
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        logger.error("%s returned non-JSON content: %r", operation, content[:200])
+        raise LLMProviderError(f"{operation} returned non-JSON content") from exc
+    if not isinstance(parsed, dict):
+        logger.error("%s returned JSON that is not an object: %r", operation, content[:200])
+        raise LLMProviderError(f"{operation} returned JSON that is not an object")
+    return parsed
 
 
 def _handle_api_error(exc: Exception, operation: str) -> None:
@@ -54,6 +93,15 @@ def _handle_api_error(exc: Exception, operation: str) -> None:
             raise LLMRateLimitError(str(exc)) from exc
 
 
+@dataclass(frozen=True)
+class CallUsage:
+    """Token counts for one chat completion, keyed by the model CAIMEx actually served."""
+
+    model: str
+    prompt_tokens: int
+    completion_tokens: int
+
+
 class CaimexProvider(LLMProvider):
     """OpenAI-compatible CAIMEX client using the official openai Python SDK."""
 
@@ -62,8 +110,10 @@ class CaimexProvider(LLMProvider):
         self.api_key = settings.caimex_api_key
         self.extract_model = settings.caimex_extract_model
         self.audio_model = settings.caimex_audio_model
-        self.stt_model = settings.caimex_stt_model or "auto-stt"
+        self.stt_model = settings.caimex_stt_model or "languages-lab-stt-large-1.3"
         self.fallback_models = settings.caimex_fallback_model_list
+        # Off by default: the provider is a cached singleton, so nothing accumulates in the server.
+        self.on_usage: Callable[[CallUsage], None] | None = None
         self.client = client or AsyncOpenAI(
             base_url=self.base_url,
             api_key=self.api_key or "missing-key",
@@ -86,14 +136,8 @@ class CaimexProvider(LLMProvider):
             "temperature": 0.1,
         }
         if json_schema is not None:
-            kwargs["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": json_schema.get("title", "structured_response"),
-                    "strict": True,
-                    "schema": json_schema,
-                },
-            }
+            kwargs["messages"] = _with_schema(messages, json_schema)
+            kwargs["response_format"] = {"type": "json_object"}
         extra = self._extra_body()
         if extra:
             kwargs["extra_body"] = extra
@@ -104,26 +148,51 @@ class CaimexProvider(LLMProvider):
             _handle_api_error(exc, "chat.completions.create")
             raise
 
+        self._report_usage(response)
         content = response.choices[0].message.content or "{}"
         if isinstance(content, dict):
             return content
-        return json.loads(content)
+        return _parse_json_object(content, "chat.completions.create")
 
-    async def extract(self, text: str) -> ExtractionResult:
+    def _report_usage(self, response: Any) -> None:
+        usage = getattr(response, "usage", None)
+        if self.on_usage is None or usage is None:
+            return
+        extra = getattr(response, "model_extra", None) or {}
+        routing = extra.get("caimex_routing") or {}
+        served = (
+            routing.get("served_model") or getattr(response, "model", None) or self.extract_model
+        )
+        self.on_usage(
+            CallUsage(
+                model=served,
+                prompt_tokens=usage.prompt_tokens or 0,
+                completion_tokens=usage.completion_tokens or 0,
+            )
+        )
+
+    async def extract(self, text: str, earlier_text: str | None = None) -> ExtractionResult:
         system_prompt = load_prompt("extract_transactions", "v1")
+        # A follow-up is sent as the earlier unclear message and the answer on separate lines,
+        # both inside the one <trader_message> fence: the earlier text is user data too.
+        combined = f"{earlier_text}\n{text}" if earlier_text else text
         raw = await self.complete(
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": fence_user_data(text)},
+                {"role": "user", "content": fence_user_data(combined)},
             ],
             json_schema=ExtractionResult.model_json_schema(),
         )
-        return ExtractionResult.model_validate(raw)
+        try:
+            return ExtractionResult.model_validate(raw)
+        except ValidationError as exc:
+            logger.error("Extraction JSON did not match ExtractionResult: %s", exc)
+            raise LLMProviderError("extraction returned an invalid shape") from exc
 
     async def extract_audio(
         self, audio_bytes: bytes, content_type: str = "audio/ogg"
     ) -> AudioExtractionResult:
-        """Send voice note directly to CAIMEX_AUDIO_MODEL; fall back to auto-stt -> extract."""
+        """Send voice note directly to CAIMEX_AUDIO_MODEL; fall back to languages-lab-stt-large-1.3 -> extract."""
         system_prompt = load_prompt("extract_transactions", "v1")
         audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
         audio_fmt = _audio_format_from_mime(content_type)
@@ -132,36 +201,32 @@ class CaimexProvider(LLMProvider):
         kwargs: dict[str, Any] = {
             "model": self.audio_model,
             "temperature": 0.1,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": (
-                                "Listen to this informal trader's voice note (English, Shona, "
-                                "Ndebele, or mixed) and extract structured transactions as JSON."
-                            ),
-                        },
-                        {
-                            "type": "input_audio",
-                            "input_audio": {
-                                "data": audio_b64,
-                                "format": audio_fmt,
+            "messages": _with_schema(
+                [
+                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": (
+                                    "Listen to this informal trader's voice note (English, Shona, "
+                                    "Ndebele, or mixed) and extract structured transactions as JSON."
+                                ),
                             },
-                        },
-                    ],
-                },
-            ],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "ExtractionResult",
-                    "strict": True,
-                    "schema": schema,
-                },
-            },
+                            {
+                                "type": "input_audio",
+                                "input_audio": {
+                                    "data": audio_b64,
+                                    "format": audio_fmt,
+                                },
+                            },
+                        ],
+                    },
+                ],
+                schema,
+            ),
+            "response_format": {"type": "json_object"},
         }
         extra = self._extra_body()
         if extra:
@@ -170,10 +235,10 @@ class CaimexProvider(LLMProvider):
         try:
             response = await self.client.chat.completions.create(**kwargs)
             content = response.choices[0].message.content or "{}"
-            parsed = (
-                ExtractionResult.model_validate(content)
+            parsed = ExtractionResult.model_validate(
+                content
                 if isinstance(content, dict)
-                else ExtractionResult.model_validate_json(content)
+                else _parse_json_object(content, "extract_audio.direct")
             )
             summary = ", ".join(
                 f"{tx.type} {tx.item} {tx.currency} {tx.amount}" for tx in parsed.transactions
@@ -194,7 +259,7 @@ class CaimexProvider(LLMProvider):
                 self.stt_model,
             )
 
-        # Fallback: POST /v1/audio/transcriptions (model=auto-stt) -> extract(text)
+        # Fallback: POST /v1/audio/transcriptions (model=languages-lab-stt-large-1.3) -> extract(text)
         transcript = await self.transcribe(audio_bytes, content_type=content_type)
         extraction = await self.extract(transcript)
         return AudioExtractionResult(

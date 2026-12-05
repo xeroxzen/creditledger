@@ -88,6 +88,15 @@ export interface WebChatResponse {
   share_token: string | null;
   blocked_for_safety: boolean;
   needs_clarification: boolean;
+  /** Not sent by the API yet. Shown in the demo when present. */
+  model?: string | null;
+  latency_ms?: number | null;
+}
+
+/** A chat reply plus how long the round trip took in the browser. */
+export interface TimedReply {
+  res: WebChatResponse;
+  elapsedMs: number;
 }
 
 export interface Health {
@@ -143,6 +152,15 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 
 export const DEMO_TRADER_NAME = "Mai Chipo's Market Stall";
 
+/**
+ * The API lists traders newest first, so anyone who messages the service would
+ * otherwise replace the seeded demo trader on screen. Open on the demo trader
+ * when it exists, and on the newest trader when it does not.
+ */
+export function pickDefaultTrader<T extends { name: string }>(traders: T[]): T | undefined {
+  return traders.find((t) => t.name === DEMO_TRADER_NAME) ?? traders[0];
+}
+
 export const api = {
   health: () => fetchJson<Health>("/health"),
   listTraders: () => fetchJson<Trader[]>("/api/traders"),
@@ -185,9 +203,30 @@ export const api = {
     );
     return fetchJson<WebChatResponse>("/channels/webchat/voice", { method: "POST", body: form });
   },
+  sendVoiceNote: (phone: string, audio: Blob) => {
+    const form = new FormData();
+    form.append("phone", phone);
+    form.append("trader_name", DEMO_TRADER_NAME);
+    form.append("consent_accepted", "true");
+    form.append("audio", audio, `voice.${audioExtension(audio.type)}`);
+    return fetchJson<WebChatResponse>("/channels/webchat/voice", { method: "POST", body: form });
+  },
   statementPdfUrl: (statementId: string) => `${API_URL}/api/statements/${statementId}/pdf`,
   sharedPdfUrl: (shareToken: string) => `${API_URL}/api/statements/share/${shareToken}/pdf`,
 };
+
+function audioExtension(mime: string): string {
+  if (mime.includes("webm")) return "webm";
+  if (mime.includes("mp4") || mime.includes("aac")) return "m4a";
+  if (mime.includes("wav")) return "wav";
+  return "ogg";
+}
+
+export async function timed(send: () => Promise<WebChatResponse>): Promise<TimedReply> {
+  const started = performance.now();
+  const res = await send();
+  return { res, elapsedMs: performance.now() - started };
+}
 
 /** The statement endpoint answers with an attachment, so this saves the file and the page stays put. */
 export function saveFile(url: string) {

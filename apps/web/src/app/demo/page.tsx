@@ -1,17 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Download, Mic } from "lucide-react";
 import {
   api,
   API_URL,
   ApiError,
+  pickDefaultTrader,
   saveFile,
+  timed,
   type DashboardSummary,
   type Transaction,
   type WebChatResponse,
 } from "@/lib/api";
-import { cn, parseApiDate } from "@/lib/utils";
+import { cn, dailySeries, parseApiDate, replyMeta } from "@/lib/utils";
+import type { VoiceClip } from "@/lib/use-voice-recorder";
+import { CashflowChart } from "@/components/cashflow-chart";
 import { Button } from "@/components/ui/button";
 import { LedgerTable } from "@/components/ledger-table";
 import { MoneySummary } from "@/components/money-summary";
@@ -91,17 +95,42 @@ export default function LiveDemoPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [freshIds, setFreshIds] = useState<string[]>([]);
+  const [provider, setProvider] = useState<string | null>(null);
   const [statementBusy, setStatementBusy] = useState(false);
   const [statementError, setStatementError] = useState<string | null>(null);
   const traderIdRef = useRef<string | null>(null);
   const entryCountRef = useRef(0);
+  /* Recordings stay in memory, keyed by bubble, so a failed upload can be sent again. */
+  const clipsRef = useRef(new Map<string, { blob: Blob; url: string }>());
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .health()
+      .then((h) => {
+        if (!cancelled) setProvider(h.llm_provider);
+      })
+      // The badge falls back to "Replied in 1.2s" when the provider is unknown.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const clips = clipsRef.current;
+    return () => {
+      clips.forEach((clip) => URL.revokeObjectURL(clip.url));
+      clips.clear();
+    };
+  }, []);
 
   const refreshLedger = useCallback(async (knownId?: string | null) => {
     try {
       let traderId = knownId ?? traderIdRef.current;
       if (!traderId) {
         const traders = await api.listTraders();
-        traderId = traders[0]?.id ?? null;
+        traderId = pickDefaultTrader(traders)?.id ?? null;
       }
       if (!traderId) {
         setLedgerState("empty");
@@ -166,16 +195,22 @@ export default function LiveDemoPage() {
     setWaiting(true);
     patchBubble(bubble.id, { status: "sending" });
     try {
-      const res = bubble.voice
-        ? await api.sendVoiceSample(DEMO_PHONE, "shona")
-        : await api.sendWebChat(DEMO_PHONE, bubble.text, true);
+      const clip = clipsRef.current.get(bubble.id);
+      const { res, elapsedMs } = await timed(() =>
+        clip
+          ? api.sendVoiceNote(DEMO_PHONE, clip.blob)
+          : bubble.voice
+            ? api.sendVoiceSample(DEMO_PHONE, "shona")
+            : api.sendWebChat(DEMO_PHONE, bubble.text, true),
+      );
 
       let transcript: string | undefined;
       if (bubble.voice && res.trader_id) {
         try {
           const messages = await api.listMessages(res.trader_id);
-          transcript = messages.filter((m) => m.direction === "inbound" && m.was_voice_note).pop()
-            ?.raw_text;
+          transcript = messages
+            .filter((m) => m.direction === "inbound" && m.was_voice_note)
+            .pop()?.raw_text;
         } catch {
           transcript = undefined;
         }
@@ -190,6 +225,12 @@ export default function LiveDemoPage() {
           text: replyText(res),
           time: new Date(),
           blocked: res.blocked_for_safety,
+          meta: replyMeta({
+            model: res.model,
+            provider,
+            latencyMs: res.latency_ms,
+            elapsedMs,
+          }),
           statementUrl: res.statement_id ? api.statementPdfUrl(res.statement_id) : undefined,
         },
       ]);
@@ -209,16 +250,21 @@ export default function LiveDemoPage() {
     }
   };
 
-  const send = (text: string, voice = false) => {
+  const send = (text: string, voice = false, clip?: VoiceClip) => {
     const trimmed = text.trim();
     if (waiting || (!voice && !trimmed)) return;
+    const id = nextId("msg");
+    const audioUrl = clip ? URL.createObjectURL(clip.blob) : undefined;
+    if (clip && audioUrl) clipsRef.current.set(id, { blob: clip.blob, url: audioUrl });
     const bubble: ChatBubble = {
-      id: nextId("msg"),
+      id,
       from: "trader",
       text: trimmed,
       time: new Date(),
       voice,
       status: "sending",
+      audioUrl,
+      durationMs: clip?.durationMs,
     };
     setBubbles((list) => [...list, bubble]);
     void deliver(bubble);
@@ -229,6 +275,9 @@ export default function LiveDemoPage() {
     setDone((list) => (list.includes(step.id) ? list : [...list, step.id]));
     send(step.text, step.voice);
   };
+
+  const usdSeries = useMemo(() => dailySeries(transactions, "USD", 14), [transactions]);
+  const zigSeries = useMemo(() => dailySeries(transactions, "ZiG", 14), [transactions]);
 
   const downloadStatement = async () => {
     const traderId = traderIdRef.current;
@@ -284,7 +333,8 @@ export default function LiveDemoPage() {
           bubbles={bubbles}
           waiting={waiting}
           onSend={(text) => send(text)}
-          onSendVoice={() => send("", true)}
+          onRecord={(clip) => send("", true, clip)}
+          onSendSample={() => send("", true)}
           onRetry={(bubble) => void deliver(bubble)}
         />
 
@@ -305,11 +355,7 @@ export default function LiveDemoPage() {
               disabled={statementBusy || ledgerState !== "ready"}
               aria-busy={statementBusy}
             >
-              {statementBusy ? (
-                <PixelLoader />
-              ) : (
-                <Download className="h-4 w-4" strokeWidth={1.5} />
-              )}
+              {statementBusy ? <PixelLoader /> : <Download className="h-4 w-4" strokeWidth={1.5} />}
               Statement
             </Button>
           </div>
@@ -320,7 +366,11 @@ export default function LiveDemoPage() {
           )}
 
           {ledgerState === "loading" && (
-            <div role="status" aria-label="Loading the ledger" className="mt-3 border-t border-line pt-4">
+            <div
+              role="status"
+              aria-label="Loading the ledger"
+              className="mt-3 border-t border-line pt-4"
+            >
               <div className="grid grid-cols-2 gap-6">
                 <div className="skeleton h-20" />
                 <div className="skeleton h-20" />
@@ -353,14 +403,16 @@ export default function LiveDemoPage() {
             </div>
           )}
 
-          {ledgerState === "empty" && (
-            <LedgerTable className="mt-3" transactions={[]} />
-          )}
+          {ledgerState === "empty" && <LedgerTable className="mt-3" transactions={[]} />}
 
           {ledgerState === "ready" && summary && (
             <>
               <div className="hero mt-4 rounded-[16px] px-5 py-5">
                 <MoneySummary summary={summary} compact />
+              </div>
+              <div className="mt-4 grid gap-6 sm:grid-cols-2">
+                <CashflowChart points={usdSeries} currency="USD" title="US dollars" />
+                <CashflowChart points={zigSeries} currency="ZiG" title="ZiG" />
               </div>
               <LedgerTable
                 className="mt-5 min-h-0 lg:flex-1"

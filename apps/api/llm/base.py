@@ -8,15 +8,15 @@ from schemas import ExtractionResult
 class LLMProviderError(Exception):
     """Base error for LLM provider failures."""
 
-    user_message: str = "Sorry, Bhuku had trouble processing that message. Please try again."
+    user_message: str = "Sorry, Creditledger had trouble processing that message. Please try again."
 
 
 class LLMQuotaExhaustedError(LLMProviderError):
     """Raised on HTTP 402 when the CAIMEX account budget/credits are exhausted."""
 
     user_message: str = (
-        "Bhuku's AI service budget is temporarily exhausted (HTTP 402). "
-        "Please try again later or notify the Bhuku team."
+        "Creditledger's AI service budget is temporarily exhausted (HTTP 402). "
+        "Please try again later or notify the Creditledger team."
     )
 
 
@@ -24,7 +24,7 @@ class LLMRateLimitError(LLMProviderError):
     """Raised on HTTP 429 when CAIMEX rate limits requests."""
 
     user_message: str = (
-        "Bhuku is receiving a lot of messages right now (HTTP 429). "
+        "Creditledger is receiving a lot of messages right now (HTTP 429). "
         "Please wait a few seconds and send your message again."
     )
 
@@ -55,8 +55,12 @@ class LLMProvider(ABC):
         """Run a chat completion and return structured JSON output."""
 
     @abstractmethod
-    async def extract(self, text: str) -> ExtractionResult:
-        """Extract structured ledger transactions from a trader's text message."""
+    async def extract(self, text: str, earlier_text: str | None = None) -> ExtractionResult:
+        """Extract structured ledger transactions from a trader's text message.
+
+        `earlier_text` is set only when `text` answers a clarifying question: it is the
+        trader's earlier unclear message, and the two are read together as one message.
+        """
 
     @abstractmethod
     async def extract_audio(

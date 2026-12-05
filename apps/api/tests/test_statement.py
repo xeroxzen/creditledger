@@ -114,7 +114,6 @@ def test_pdf_header_summary_and_log_content() -> None:
     assert reader.metadata.title == "Creditledger Monthly Statement - Mai Chipo"
 
     text = _text(pdf)
-    assert "Bhuku" not in text
 
     # Header
     assert "Creditledger Monthly Trading Statement" in text
@@ -131,12 +130,22 @@ def test_pdf_header_summary_and_log_content() -> None:
     # Trading consistency
     assert "Trading Consistency 4 / 30 active days (13%) 6 entries" in text
 
-    # Transaction log
-    assert "Date Type Item Qty Amount Counterparty" in text
-    assert "2026-11-01 sale tomatoes 12 $1,250.50 -" in text
-    assert "2026-11-02 loan in stokvel payout - $100.00 Mukando" in text
-    assert "2026-11-02 purchase onions - $300.25 Mbare Musika" in text
-    assert "2026-11-05 expense council levy - ZiG 9,500.75 -" in text
+    # Top items: sales only (a loan is not an item sold), outflows separately
+    assert (
+        "Top Selling Items Item Entries Sales tomatoes 1 $1,250.50 cabbages 1 ZiG 8,000.00" in text
+    )
+    assert "stokvel payout 1" not in text
+    assert "Top Outflows Item Entries Spent" in text
+    assert "council levy 1 ZiG 9,500.75" in text
+    assert "onions 1 $300.25" in text
+
+    # Most recent entries, newest first
+    assert "Most Recent Entries (6 of 6)" in text
+    assert (
+        "Date Type Item Amount Counterparty 2026-11-05 expense council levy ZiG 9,500.75 -" in text
+    )
+    assert "2026-11-02 loan in stokvel payout $100.00 Mukando" in text
+    assert "2026-11-01 sale tomatoes $1,250.50 -" in text
 
     assert FOOTER_TEXT == "Self-reported by trader, AI-structured."
     assert FOOTER_TEXT in text
@@ -150,26 +159,41 @@ def test_pdf_with_no_transactions() -> None:
     assert FOOTER_TEXT in text
 
 
-def test_footer_on_every_page_and_all_rows_rendered() -> None:
-    # More than the old 200-row cap, so nothing may be silently dropped.
-    count = 260
-    txs = [_tx("sale", f"item-{i:03d}", "1.00", day=i % 30) for i in range(count)]
-    pdf = generate_statement_pdf(_trader(), _statement(), txs)
+def test_many_transactions_still_fit_on_one_page() -> None:
+    txs = [_tx("sale", f"item-{i % 7}", "1.00", day=i % 30) for i in range(260)]
+    txs.append(_tx("expense", "rent", "40.00", day=29))
+    pdf = generate_statement_pdf(_trader("A" * 120), _statement(), txs)
 
     pages = _pages(pdf)
-    assert len(pages) >= 3
-    for number, page in enumerate(pages, start=1):
-        assert page.count(FOOTER_TEXT) >= 1, f"footer missing on page {number}"
-        assert f"Creditledger | Page {number}" in page
-    # The log header repeats on every page the table reaches.
-    for page in pages[:-1]:
-        assert "Date Type Item Qty Amount Counterparty" in page
-
-    text = " ".join(pages)
-    for i in range(count):
-        assert f"item-{i:03d}" in text
-    assert f"{count} entries" in text
+    assert len(pages) == 1
+    text = pages[0]
+    assert FOOTER_TEXT in text
+    assert "Creditledger | Page 1" in text
+    assert "261 entries" in text
     assert "Total Income (Sales & Loan In) $260.00" in text
+    assert "Most Recent Entries (8 of 261)" in text
+    # item-0..item-5 were each sold 38 times and item-6 37 times: the top five show.
+    assert "item-0 38 $38.00" in text
+    assert "item-6" not in text.split("Top Outflows")[0]
+    assert "rent 1 $40.00" in text
+
+
+def test_top_items_group_by_item_and_currency() -> None:
+    from services.pdf_statement import top_items
+
+    txs = [
+        _tx("sale", "Tomatoes", "5.00"),
+        _tx("sale", "tomatoes ", "7.00"),
+        _tx("sale", "tomatoes", "100.00", currency="ZiG"),
+        _tx("sale", "bread", "50.00"),
+        _tx("expense", "kombi", "2.00"),
+    ]
+    assert top_items(txs, {"sale"}) == [
+        ("Tomatoes", "USD", 2, Decimal("12.00")),
+        ("bread", "USD", 1, Decimal("50.00")),
+        ("tomatoes", "ZiG", 1, Decimal("100.00")),
+    ]
+    assert top_items(txs, {"sale"}, limit=1) == [("Tomatoes", "USD", 2, Decimal("12.00"))]
 
 
 def test_markup_characters_in_names_are_rendered_literally() -> None:

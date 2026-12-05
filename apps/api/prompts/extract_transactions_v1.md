@@ -33,3 +33,4 @@ Parse `<trader_message>` and return a JSON object matching the required schema:
 - Handle natural code-switching (Shona + English, Ndebele + English), typos, and informal shorthand.
 - Handle multiple transactions in a single message (e.g. "sold tomatoes $12 and paid kombi $2" -> 2 entries).
 - If no financial transaction is present or the amount is missing, return `transactions: []` and a helpful `clarifying_question`.
+- `<trader_message>` may hold two lines: an earlier unclear message, then the trader's answer to your clarifying question about it. Read the two lines together as one message, let the answer settle whatever was unclear, and never record the same entry twice.

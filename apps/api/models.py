@@ -60,6 +60,17 @@ class Message(Base):
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)
     was_voice_note: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     language_detected: Mapped[str] = mapped_column(String(10), default="en")
+    # Set only on an outbound clarifying question: the inbound message it asks about. The
+    # trader's next message is read together with that one (see services/ledger.py).
+    clarifies_message_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey(
+            "messages.id",
+            ondelete="SET NULL",
+            name="fk_messages_clarifies_message_id_messages",
+        ),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

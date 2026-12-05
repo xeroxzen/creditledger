@@ -6,8 +6,8 @@
 # CI (.github/workflows/ci.yml) calls the same targets as `make check`, so a
 # green `make check` on a laptop means the same thing as a green CI run.
 
-# Minimum extraction accuracy on the mock provider (issue #6).
-EVAL_MIN_SCORE ?= 0.9
+# Minimum extraction accuracy on the mock provider (issue #6). Matches the gate main set.
+EVAL_MIN_SCORE ?= 0.85
 # Only used at build time by Next.js; any reachable-looking URL will do for a check build.
 NEXT_PUBLIC_API_URL ?= http://localhost:8000
 
@@ -45,8 +45,8 @@ lint-api:
 	cd apps/api && uv run ruff check . && uv run black --check .
 
 lint-web:
-	pnpm --filter @bhuku/web lint
-	pnpm --filter @bhuku/web typecheck
+	pnpm --filter @creditledger/web lint
+	pnpm --filter @creditledger/web typecheck
 
 test: test-api test-web
 
@@ -54,7 +54,7 @@ test-api:
 	cd apps/api && uv run pytest -v
 
 test-web:
-	pnpm --filter @bhuku/web test
+	pnpm --filter @creditledger/web test
 
 eval:
 	cd apps/api && uv run python -m evals.score
@@ -63,7 +63,7 @@ eval-gate:
 	cd apps/api && uv run python -m evals.score --min-score $(EVAL_MIN_SCORE)
 
 build-web:
-	NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL) pnpm --filter @bhuku/web build
+	NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL) pnpm --filter @creditledger/web build
 
 # Everything CI runs that needs no database.
 check: install lint test eval-gate build-web

@@ -1,4 +1,4 @@
-# Contributing to Bhuku (Creditledger)
+# Contributing to Creditledger
 
 Welcome to the Econet E-Novate Hackathon 2026 repo! Keep things fast, clean, and easy to review.
 

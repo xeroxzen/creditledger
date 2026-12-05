@@ -9,8 +9,8 @@ from openai import APIStatusError, RateLimitError
 
 from config import Settings
 from llm import get_llm_provider
-from llm.base import LLMQuotaExhaustedError, LLMRateLimitError
-from llm.caimex import CaimexProvider
+from llm.base import LLMProviderError, LLMQuotaExhaustedError, LLMRateLimitError
+from llm.caimex import CaimexProvider, CallUsage
 from llm.mock import MockProvider
 from main import app
 
@@ -19,10 +19,10 @@ def _make_settings(**overrides: str) -> Settings:
     defaults = {
         "caimex_base_url": "https://api.caimex.ai/v1",
         "caimex_api_key": "test-key",
-        "caimex_extract_model": "caimex/auto",
-        "caimex_audio_model": "google/gemini-2.5-flash",
-        "caimex_fallback_models": "openai/gpt-4o-mini,google/gemini-2.5-flash",
-        "caimex_stt_model": "auto-stt",
+        "caimex_extract_model": "gemini-3.6-flash",
+        "caimex_audio_model": "qwen3-omni-30b-a3b-instruct",
+        "caimex_fallback_models": "gemini-3.5-flash-lite,gpt-4o-transcribe",
+        "caimex_stt_model": "languages-lab-stt-large-1.3",
     }
     defaults.update(overrides)
     return Settings(**defaults)
@@ -35,7 +35,7 @@ def _chat_completion_response(payload: dict) -> SimpleNamespace:
 
 
 @pytest.mark.asyncio
-async def test_caimex_extract_sends_json_schema_and_fallback_models() -> None:
+async def test_caimex_extract_sends_json_object_with_schema_prompt_and_fallback_models() -> None:
     mock_client = MagicMock()
     mock_client.chat.completions.create = AsyncMock(
         return_value=_chat_completion_response(
@@ -63,10 +63,14 @@ async def test_caimex_extract_sends_json_schema_and_fallback_models() -> None:
     assert len(res.transactions) == 1
     assert res.transactions[0].item == "tomatoes"
     call_kwargs = mock_client.chat.completions.create.call_args.kwargs
-    assert call_kwargs["model"] == "caimex/auto"
-    assert call_kwargs["response_format"]["type"] == "json_schema"
+    assert call_kwargs["model"] == "gemini-3.6-flash"
+    assert call_kwargs["response_format"] == {"type": "json_object"}
+    system_msgs = [m for m in call_kwargs["messages"] if m["role"] == "system"]
+    assert len(system_msgs) == 1
+    assert "Creditledger" in system_msgs[0]["content"]
+    assert '"transactions"' in system_msgs[0]["content"]
     assert call_kwargs["extra_body"] == {
-        "fallback_models": ["openai/gpt-4o-mini", "google/gemini-2.5-flash"]
+        "fallback_models": ["gemini-3.5-flash-lite", "gpt-4o-transcribe"]
     }
 
 
@@ -98,10 +102,14 @@ async def test_caimex_extract_audio_direct_and_stt_fallback() -> None:
     assert direct_res.path_used == "audio_direct"
     assert direct_res.extraction.transactions[0].item == "tomatoes"
     assert (
-        direct_client.chat.completions.create.call_args.kwargs["model"] == "google/gemini-2.5-flash"
+        direct_client.chat.completions.create.call_args.kwargs["model"]
+        == "qwen3-omni-30b-a3b-instruct"
     )
+    audio_messages = direct_client.chat.completions.create.call_args.kwargs["messages"]
+    assert [m["role"] for m in audio_messages] == ["system", "user"]
+    assert '"transactions"' in audio_messages[0]["content"]
 
-    # Path 2: Audio-direct fails -> falls back to auto-stt -> extract(text)
+    # Path 2: Audio-direct fails -> falls back to languages-lab-stt-large-1.3 -> extract(text)
     fallback_client = MagicMock()
     fallback_client.chat.completions.create = AsyncMock(
         side_effect=[
@@ -118,7 +126,10 @@ async def test_caimex_extract_audio_direct_and_stt_fallback() -> None:
     assert fb_res.path_used == "stt_fallback"
     assert fb_res.transcript == "ndatengesa madomasi $12"
     assert fb_res.extraction.transactions[0].item == "tomatoes"
-    assert fallback_client.audio.transcriptions.create.call_args.kwargs["model"] == "auto-stt"
+    assert (
+        fallback_client.audio.transcriptions.create.call_args.kwargs["model"]
+        == "languages-lab-stt-large-1.3"
+    )
 
 
 @pytest.mark.asyncio
@@ -205,3 +216,75 @@ async def test_webchat_moderation_blocks_and_graceful_402_reply(
     assert r_402.status_code == 200
     assert "402" in r_402.json()["reply"]
     assert "budget" in r_402.json()["reply"].lower()
+
+
+def _raw_completion(content: str) -> SimpleNamespace:
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+
+@pytest.mark.asyncio
+async def test_caimex_extract_accepts_markdown_fenced_json() -> None:
+    payload = {"transactions": [], "clarifying_question": "How much?", "language": "en"}
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(
+        return_value=_raw_completion("```json\n" + json.dumps(payload) + "\n```")
+    )
+    provider = CaimexProvider(_make_settings(), client=mock_client)
+
+    res = await provider.extract("sold something")
+
+    assert res.clarifying_question == "How much?"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "content",
+    ["The extracted information is: sold tomatoes 5 usd.", '[{"type": "sale"}]'],
+)
+async def test_caimex_extract_raises_provider_error_on_bad_output(content: str) -> None:
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(return_value=_raw_completion(content))
+    provider = CaimexProvider(_make_settings(), client=mock_client)
+
+    with pytest.raises(LLMProviderError):
+        await provider.extract("sold tomatoes 5 usd")
+
+
+@pytest.mark.asyncio
+async def test_webchat_graceful_reply_when_llm_returns_prose(
+    client: AsyncClient, demo_phone: str
+) -> None:
+    class ProseProvider(MockProvider):
+        async def extract(self, text: str):
+            raise LLMProviderError("chat.completions.create returned non-JSON content")
+
+    app.dependency_overrides[get_llm_provider] = lambda: ProseProvider()
+    r = await client.post(
+        "/channels/webchat",
+        json={"phone": demo_phone, "text": "sold tomatoes $10"},
+    )
+    assert r.status_code == 200
+    assert r.json()["reply"] == LLMProviderError.user_message
+
+
+@pytest.mark.asyncio
+async def test_caimex_complete_reports_usage_for_served_model_only_when_subscribed() -> None:
+    response = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))],
+        usage=SimpleNamespace(prompt_tokens=216, completion_tokens=171),
+        model="gemini-3.6-flash",
+        model_extra={"caimex_routing": {"served_model": "gemini-3.5-flash-lite"}},
+    )
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(return_value=response)
+    provider = CaimexProvider(_make_settings(), client=mock_client)
+
+    await provider.complete([{"role": "user", "content": "hi"}])
+
+    calls: list[CallUsage] = []
+    provider.on_usage = calls.append
+    await provider.complete([{"role": "user", "content": "hi"}])
+
+    assert calls == [
+        CallUsage(model="gemini-3.5-flash-lite", prompt_tokens=216, completion_tokens=171)
+    ]

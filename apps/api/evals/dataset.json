@@ -1,195 +1,210 @@
 [
   {
     "id": "eval-01",
+    "language": "shona",
     "message": "ndatengesa madomasi $12",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "tomatoes", "amount": 12.0, "currency": "USD"}]
   },
   {
     "id": "eval-02",
+    "language": "shona",
     "message": "ndatengesa matomatoes $8.50",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "tomatoes", "amount": 8.5, "currency": "USD"}]
   },
   {
     "id": "eval-03",
+    "language": "english",
     "message": "bought stock $30 from Mbare",
     "expect_clarification": false,
     "expected": [{"type": "purchase", "item": "stock", "amount": 30.0, "currency": "USD", "counterparty": "Mbare"}]
   },
   {
     "id": "eval-04",
+    "language": "english",
     "message": "sold 3 crates tomatoes $24",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "tomatoes", "quantity": 3.0, "amount": 24.0, "currency": "USD"}]
   },
   {
     "id": "eval-05",
+    "language": "shona",
     "message": "ndabhadhara kombi $2",
     "expect_clarification": false,
     "expected": [{"type": "expense", "item": "transport", "amount": 2.0, "currency": "USD"}]
   },
   {
     "id": "eval-06",
+    "language": "english",
     "message": "paid table fee ZiG 120",
     "expect_clarification": false,
     "expected": [{"type": "expense", "item": "table fee", "amount": 120.0, "currency": "ZiG"}]
   },
   {
     "id": "eval-07",
+    "language": "ndebele",
     "message": "ngithengise itamatisi $15",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "tomatoes", "amount": 15.0, "currency": "USD"}]
   },
   {
     "id": "eval-08",
+    "language": "code-switched",
     "message": "ngithenge impahla $40 from Bulawayo",
     "expect_clarification": false,
     "expected": [{"type": "purchase", "item": "stock", "amount": 40.0, "currency": "USD", "counterparty": "Bulawayo"}]
   },
   {
     "id": "eval-09",
+    "language": "ndebele",
     "message": "ngibhadale rent $25",
     "expect_clarification": false,
     "expected": [{"type": "expense", "item": "rent", "amount": 25.0, "currency": "USD"}]
   },
   {
     "id": "eval-10",
+    "language": "code-switched",
     "message": "ndatengesa hanyanisi $6 and muriwo $5",
     "expect_clarification": false,
-    "expected": [
-      {"type": "sale", "item": "onions", "amount": 6.0, "currency": "USD"},
-      {"type": "sale", "item": "vegetables", "amount": 5.0, "currency": "USD"}
-    ]
+    "expected": [{"type": "sale", "item": "onions", "amount": 6.0, "currency": "USD"}, {"type": "sale", "item": "vegetables", "amount": 5.0, "currency": "USD"}]
   },
   {
     "id": "eval-11",
+    "language": "english",
     "message": "bought stock $30 from Mbare and paid transport ZiG 150",
     "expect_clarification": false,
-    "expected": [
-      {"type": "purchase", "item": "stock", "amount": 30.0, "currency": "USD"},
-      {"type": "expense", "item": "transport", "amount": 150.0, "currency": "ZiG"}
-    ]
+    "expected": [{"type": "purchase", "item": "stock", "amount": 30.0, "currency": "USD"}, {"type": "expense", "item": "transport", "amount": 150.0, "currency": "ZiG"}]
   },
   {
     "id": "eval-12",
+    "language": "english",
     "message": "braided hair $18",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "hair braiding", "amount": 18.0, "currency": "USD"}]
   },
   {
     "id": "eval-13",
+    "language": "english",
     "message": "sold 5 loaves bread $5",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "bread", "quantity": 5.0, "amount": 5.0, "currency": "USD"}]
   },
   {
     "id": "eval-14",
+    "language": "shona",
     "message": "ndatenga shuga $14 kuMbare",
     "expect_clarification": false,
     "expected": [{"type": "purchase", "item": "sugar", "amount": 14.0, "currency": "USD", "counterparty": "Mbare"}]
   },
   {
     "id": "eval-15",
+    "language": "english",
     "message": "paid ZESA $10",
     "expect_clarification": false,
     "expected": [{"type": "expense", "item": "electricity", "amount": 10.0, "currency": "USD"}]
   },
   {
     "id": "eval-16",
+    "language": "english",
     "message": "bought plastic bags ZiG 80",
     "expect_clarification": false,
     "expected": [{"type": "expense", "item": "plastic bags", "amount": 80.0, "currency": "ZiG"}]
   },
   {
     "id": "eval-17",
+    "language": "english",
     "message": "lent $10 to Mai Tinashe",
     "expect_clarification": false,
     "expected": [{"type": "loan_out", "item": "loan", "amount": 10.0, "currency": "USD", "counterparty": "Mai Tinashe"}]
   },
   {
     "id": "eval-18",
+    "language": "english",
     "message": "borrowed $25 from Mukoma",
     "expect_clarification": false,
     "expected": [{"type": "loan_in", "item": "loan", "amount": 25.0, "currency": "USD", "counterparty": "Mukoma"}]
   },
   {
     "id": "eval-19",
+    "language": "code-switched",
     "message": "ndapa chikwereti $8 to Tendai",
     "expect_clarification": false,
     "expected": [{"type": "loan_out", "item": "loan", "amount": 8.0, "currency": "USD", "counterparty": "Tendai"}]
   },
   {
     "id": "eval-20",
+    "language": "code-switched",
     "message": "ndakwereta $20 from Farai",
     "expect_clarification": false,
     "expected": [{"type": "loan_in", "item": "loan", "amount": 20.0, "currency": "USD", "counterparty": "Farai"}]
   },
   {
     "id": "eval-21",
+    "language": "english",
     "message": "sold cooking oil $9 and eggs $4",
     "expect_clarification": false,
-    "expected": [
-      {"type": "sale", "item": "cooking oil", "amount": 9.0, "currency": "USD"},
-      {"type": "sale", "item": "eggs", "amount": 4.0, "currency": "USD"}
-    ]
+    "expected": [{"type": "sale", "item": "cooking oil", "amount": 9.0, "currency": "USD"}, {"type": "sale", "item": "eggs", "amount": 4.0, "currency": "USD"}]
   },
   {
     "id": "eval-22",
+    "language": "ndebele",
     "message": "ngithengise isinkwa ZiG 90 kanye ushukela ZiG 140",
     "expect_clarification": false,
-    "expected": [
-      {"type": "sale", "item": "bread", "amount": 90.0, "currency": "ZiG"},
-      {"type": "sale", "item": "sugar", "amount": 140.0, "currency": "ZiG"}
-    ]
+    "expected": [{"type": "sale", "item": "bread", "amount": 90.0, "currency": "ZiG"}, {"type": "sale", "item": "sugar", "amount": 140.0, "currency": "ZiG"}]
   },
   {
     "id": "eval-23",
+    "language": "shona",
     "message": "ndatengesa mazai $7 futi ndabhadhara airtime $1",
     "expect_clarification": false,
-    "expected": [
-      {"type": "sale", "item": "eggs", "amount": 7.0, "currency": "USD"},
-      {"type": "expense", "item": "airtime", "amount": 1.0, "currency": "USD"}
-    ]
+    "expected": [{"type": "sale", "item": "eggs", "amount": 7.0, "currency": "USD"}, {"type": "expense", "item": "airtime", "amount": 1.0, "currency": "USD"}]
   },
   {
     "id": "eval-24",
+    "language": "english",
     "message": "sold cabbage $6",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "cabbage", "amount": 6.0, "currency": "USD"}]
   },
   {
     "id": "eval-25",
+    "language": "shona",
     "message": "ndatengesa mabhanana $11",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "bananas", "amount": 11.0, "currency": "USD"}]
   },
   {
     "id": "eval-26",
+    "language": "ndebele",
     "message": "ngithengise amaqanda $5",
     "expect_clarification": false,
     "expected": [{"type": "sale", "item": "eggs", "amount": 5.0, "currency": "USD"}]
   },
   {
     "id": "eval-27",
+    "language": "english",
     "message": "paid council market fee $3",
     "expect_clarification": false,
     "expected": [{"type": "expense", "item": "market fee", "amount": 3.0, "currency": "USD"}]
   },
   {
     "id": "eval-28",
+    "language": "english",
     "message": "maybe 5",
     "expect_clarification": true,
     "expected": []
   },
   {
     "id": "eval-29",
+    "language": "shona",
     "message": "ndatengesa madomasi",
     "expect_clarification": true,
     "expected": []
   },
   {
     "id": "eval-30",
+    "language": "english",
     "message": "not sure around $10 something",
     "expect_clarification": true,
     "expected": []
