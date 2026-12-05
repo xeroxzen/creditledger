@@ -14,8 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from config import get_settings
 from llm.base import (
     LLMProvider,
-    LLMQuotaExhaustedError,
-    LLMRateLimitError,
+    LLMProviderError,
 )
 from llm.mock import detect_language
 from models import Message, Statement, Trader, Transaction
@@ -231,7 +230,7 @@ async def process_incoming_message(
 ) -> OutgoingReply:
     try:
         return await _process_incoming_message_inner(db=db, llm=llm, incoming=incoming)
-    except (LLMQuotaExhaustedError, LLMRateLimitError) as exc:
+    except LLMProviderError as exc:
         logger.warning("Returning graceful LLM error reply to user: %s", exc)
         return OutgoingReply(reply_text=exc.user_message)
 
