@@ -35,8 +35,9 @@ jobs:
           test -n "$NEXT_PUBLIC_API_URL" || { echo "Set the NEXT_PUBLIC_API_URL repository variable"; exit 1; }
           pnpm --filter @creditledger/web build
       - name: Deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/out --project-name creditledger-zw --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # wrangler-action runs `pnpm exec wrangler`, which fails because wrangler is not
+        # a workspace dependency. dlx fetches a pinned major version instead.
+        run: pnpm dlx wrangler@4 pages deploy apps/web/out --project-name creditledger-zw --branch main
