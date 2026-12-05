@@ -21,6 +21,7 @@ from models import Message, Statement, Trader, Transaction
 from prompts import load_prompt
 from schemas import ExtractionResult, WeeklyInsightsResult
 from services.commands import (
+    confirmation_message,
     consent_prompt,
     deleted_message,
     format_money,
@@ -98,12 +99,7 @@ async def _delete_all_trader_data(db: AsyncSession, trader: Trader) -> None:
 
 
 def _format_confirmation(txs: list[Transaction], lang: str) -> str:
-    joined = "; ".join(_describe(tx) for tx in txs)
-    if lang == "sn":
-        return f"Recorded: {joined} ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire."
-    if lang == "nd":
-        return f"Recorded: {joined} ✅. Phendula 'undo' kumbe 'buyisela' ukulungisa."
-    return f"Recorded: {joined} ✅. Reply 'undo' to fix"
+    return confirmation_message(lang, [(tx.tx_type, tx.item, tx.amount, tx.currency) for tx in txs])
 
 
 async def create_monthly_statement(
