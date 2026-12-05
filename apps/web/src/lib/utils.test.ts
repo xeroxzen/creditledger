@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   dailySeries,
+  formatClock,
   formatMoney,
   formatMoneyShort,
   isMoneyIn,
   parseApiDate,
+  replyMeta,
   txTypeLabel,
 } from "./utils";
 
@@ -93,5 +95,27 @@ describe("dailySeries", () => {
     const zig = dailySeries(txs, "ZiG", 14, today)[13];
     expect(usd).toMatchObject({ moneyIn: 20.5, moneyOut: 30 });
     expect(zig).toMatchObject({ moneyIn: 0, moneyOut: 150 });
+  });
+});
+
+describe("formatClock", () => {
+  it("shows minutes and padded seconds", () => {
+    expect(formatClock(4)).toBe("0:04");
+    expect(formatClock(65.4)).toBe("1:05");
+    expect(formatClock(-3)).toBe("0:00");
+  });
+});
+
+describe("replyMeta", () => {
+  it("names the model the API reports, with its own latency", () => {
+    expect(
+      replyMeta({ model: "gemini-3.6-flash", provider: "caimex", latencyMs: 1234, elapsedMs: 2000 }),
+    ).toBe("Model: gemini-3.6-flash via CAIMEx · 1.2s");
+  });
+
+  it("falls back to the browser round trip and never invents a model name", () => {
+    expect(replyMeta({ provider: "caimex", elapsedMs: 870 })).toBe("Via CAIMEx · 0.9s");
+    expect(replyMeta({ provider: "mock", elapsedMs: 40 })).toBe("Offline model · 0.0s");
+    expect(replyMeta({ provider: null, elapsedMs: 1500 })).toBe("Replied in 1.5s");
   });
 });

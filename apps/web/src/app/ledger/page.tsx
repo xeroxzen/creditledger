@@ -1,0 +1,394 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Download } from "lucide-react";
+import {
+  api,
+  API_URL,
+  ApiError,
+  saveFile,
+  type DashboardSummary,
+  type Statement,
+  type Trader,
+  type Transaction,
+  type TransactionUpdate,
+} from "@/lib/api";
+import {
+  cn,
+  dailySeries,
+  dayKey,
+  formatDay,
+  parseApiDate,
+} from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/input";
+import { CashflowChart } from "@/components/cashflow-chart";
+import { LedgerTable } from "@/components/ledger-table";
+import { MoneySummary } from "@/components/money-summary";
+import { LedgerSpot, PixelLoader } from "@/components/ui/marks";
+
+type LoadState = "loading" | "ready" | "empty" | "error";
+
+export default function DashboardPage() {
+  const [state, setState] = useState<LoadState>("loading");
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
+  const [traders, setTraders] = useState<Trader[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+
+  const [statement, setStatement] = useState<Statement | null>(null);
+  const [statementBusy, setStatementBusy] = useState(false);
+  const [statementError, setStatementError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [chartCurrency, setChartCurrency] = useState<"USD" | "ZiG">("USD");
+
+  const loadTrader = useCallback(async (traderId: string) => {
+    const [sum, txs] = await Promise.all([api.getSummary(traderId), api.listTransactions(traderId)]);
+    setSummary(sum);
+    setTransactions(txs);
+  }, []);
+
+  const load = useCallback(
+    async (preferredId?: string) => {
+      try {
+        const list = await api.listTraders();
+        setTraders(list);
+        const target = list.find((t) => t.id === preferredId) ?? list[0];
+        if (!target) {
+          setSummary(null);
+          setTransactions([]);
+          setState("empty");
+          return;
+        }
+        setSelectedId(target.id);
+        await loadTrader(target.id);
+        setLoadError(null);
+        setState("ready");
+      } catch (err) {
+        setLoadError(err instanceof ApiError ? err : new ApiError("Something went wrong"));
+        setState("error");
+      }
+    },
+    [loadTrader],
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const retry = () => {
+    setState("loading");
+    void load(selectedId);
+  };
+
+  const selectTrader = (traderId: string) => {
+    setStatement(null);
+    setStatementError(null);
+    setState("loading");
+    void load(traderId);
+  };
+
+  const downloadStatement = async () => {
+    if (!selectedId) return;
+    setStatementBusy(true);
+    setStatementError(null);
+    setCopied(false);
+    try {
+      const created = await api.createStatement(selectedId);
+      setStatement(created);
+      saveFile(api.statementPdfUrl(created.id));
+    } catch (err) {
+      setStatementError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setStatementBusy(false);
+    }
+  };
+
+  const copyShareLink = async () => {
+    if (!statement) return;
+    try {
+      await navigator.clipboard.writeText(api.sharedPdfUrl(statement.share_token));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const updateTx = async (id: string, changes: TransactionUpdate) => {
+    await api.updateTransaction(id, changes);
+    await loadTrader(selectedId);
+  };
+
+  const deleteTx = async (id: string) => {
+    await api.deleteTransaction(id);
+    await loadTrader(selectedId);
+  };
+
+  const usdSeries = useMemo(() => dailySeries(transactions, "USD", 14), [transactions]);
+  const zigSeries = useMemo(() => dailySeries(transactions, "ZiG", 14), [transactions]);
+
+  if (state === "loading") return <DashboardSkeleton />;
+
+  if (state === "error") {
+    return (
+      <StatePanel
+        quiet
+        title="The ledger could not be loaded"
+        body={
+          loadError?.unreachable ? (
+            <>
+              The API at <span className="figure text-ink">{API_URL}</span> did not answer. Start it
+              with <span className="figure text-ink">make dev</span> and try again. Nothing here
+              needs the internet.
+            </>
+          ) : (
+            <>{loadError?.message}</>
+          )
+        }
+        action={<Button onClick={retry}>Try again</Button>}
+      />
+    );
+  }
+
+  if (state === "empty" || !summary) {
+    return (
+      <StatePanel
+        title="No ledger yet"
+        body={
+          <>
+            A ledger starts with the first message a trader sends. Send one in the live demo, or
+            load 30 days of sample entries with <span className="figure text-ink">make seed</span>.
+          </>
+        }
+        action={
+          <Link
+            href="/demo"
+            className="inline-flex h-11 items-center rounded-control bg-accent px-4 text-sm font-medium text-onaccent transition-colors duration-150 hover:bg-accent-strong sm:h-9"
+          >
+            Open the live demo
+          </Link>
+        }
+      />
+    );
+  }
+
+  const trader = summary.trader;
+
+  return (
+    <div className="enter">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="display text-[28px] text-ink sm:text-[34px]">{trader.name}</h1>
+        <div className="flex items-center gap-2">
+          {traders.length > 1 && (
+            <Select
+              aria-label="Trader"
+              className="w-44"
+              value={selectedId}
+              onChange={(e) => selectTrader(e.target.value)}
+            >
+              {traders.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Button
+            onClick={() => void downloadStatement()}
+            disabled={statementBusy}
+            aria-busy={statementBusy}
+          >
+            {statementBusy ? <PixelLoader /> : <Download className="h-4 w-4" strokeWidth={2} />}
+            Statement
+          </Button>
+        </div>
+      </header>
+
+      <div aria-live="polite">
+        {statementError && <p className="mt-4 text-out">The statement was not created. {statementError}</p>}
+        {statement && (
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
+            Downloaded.
+            <a
+              className="link"
+              href={api.sharedPdfUrl(statement.share_token)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lender link
+            </a>
+            <button type="button" className="link" onClick={() => void copyShareLink()}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+            <span className="text-ink-3">
+              Expires {formatDay(parseApiDate(statement.share_expires_at))}
+            </span>
+          </p>
+        )}
+      </div>
+
+      <section
+        aria-label="Net position, last 30 days"
+        className="hero mt-8 rounded-[20px] px-6 py-8 sm:px-10 sm:py-10"
+      >
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <MoneySummary summary={summary} />
+          <TradingDays transactions={transactions} />
+        </div>
+      </section>
+
+      <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section aria-labelledby="cashflow-title" className="min-w-0">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="cashflow-title" className="mono-label">
+              Cashflow, 14 days
+            </h2>
+            <div className="flex gap-1" role="group" aria-label="Currency">
+              {(["USD", "ZiG"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={chartCurrency === code}
+                  onClick={() => setChartCurrency(code)}
+                  className={cn(
+                    "h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
+                    chartCurrency === code ? "bg-ink text-canvas" : "text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-6">
+            <CashflowChart
+              key={chartCurrency}
+              points={chartCurrency === "USD" ? usdSeries : zigSeries}
+              currency={chartCurrency}
+              title={chartCurrency === "USD" ? "US dollars" : "ZiG"}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="insights-title" className="min-w-0">
+          <h2 id="insights-title" className="mono-label">
+            This week
+          </h2>
+          {summary.insights.length ? (
+            <ul className="mt-6 grid gap-5">
+              {summary.insights.slice(0, 3).map((insight, index) => (
+                <li
+                  key={index}
+                  className="text-[17px] leading-[26px] tracking-[-0.015em] text-ink"
+                  lang={trader.language}
+                >
+                  {insight}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-6 text-ink-3">Nothing yet</p>
+          )}
+        </section>
+      </div>
+
+      <section aria-label="Ledger" className="mx-auto mt-20 max-w-[760px]">
+        <LedgerTable
+          heading="Ledger"
+          transactions={transactions}
+          onUpdate={updateTx}
+          onDelete={deleteTx}
+          showConfidence
+        />
+      </section>
+    </div>
+  );
+}
+
+/**
+ * One square per calendar day, filled when the trader recorded anything that
+ * day. A lender reads this as how regularly the business trades.
+ */
+function TradingDays({ transactions }: { transactions: Transaction[] }) {
+  const days = useMemo(() => {
+    const active = new Set(transactions.map((tx) => dayKey(parseApiDate(tx.occurred_at))));
+    const today = new Date();
+    return Array.from({ length: 30 }, (_, i) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (29 - i));
+      return { date, active: active.has(dayKey(date)) };
+    });
+  }, [transactions]);
+  const activeCount = days.filter((d) => d.active).length;
+
+  return (
+    <div className="min-w-0">
+      <p className="mono-label">Trading days</p>
+      <p className="mt-1 text-[44px] leading-[1] text-ink sm:text-[60px] xl:text-[72px]">
+        <span className="figure-lead">{activeCount}</span>
+        <span className="ml-2 text-[15px] tracking-normal text-ink-2">of 30</span>
+      </p>
+      <div
+        className="mt-4 grid max-w-[300px] grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px]"
+        role="img"
+        aria-label={`Entries were recorded on ${activeCount} of the last 30 days`}
+      >
+        {days.map((d) => (
+          <span
+            key={d.date.toISOString()}
+            title={`${formatDay(d.date)}: ${d.active ? "entries recorded" : "no entries"}`}
+            className={cn("h-3 rounded-[1px]", d.active ? "bg-ink" : "bg-line-strong")}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StatePanel({
+  title,
+  body,
+  action,
+  quiet = false,
+}: {
+  quiet?: boolean;
+  title: string;
+  body: React.ReactNode;
+  action: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-md py-16 sm:py-24">
+      <LedgerSpot quiet={quiet} className="mb-5" />
+      <h1 className="display text-[32px] text-ink">{title}</h1>
+      <p className="mt-2 text-ink-2">{body}</p>
+      <div className="mt-5">{action}</div>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading the ledger">
+      <div className="skeleton h-4 w-48" />
+      <div className="skeleton mt-2 h-9 w-72 max-w-full" />
+      <div className="skeleton mt-3 h-4 w-full max-w-[520px]" />
+      <div className="mt-10 grid gap-x-12 gap-y-6 border-t border-line pt-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-2 gap-x-12">
+          <div className="skeleton h-24" />
+          <div className="skeleton h-24" />
+        </div>
+        <div className="skeleton h-24" />
+      </div>
+      <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="skeleton h-64" />
+        <div className="skeleton h-64" />
+      </div>
+      <div className="mt-10 space-y-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="skeleton h-9" />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -41,3 +41,10 @@ Changes needed outside this branch's ownership.
   - `response_format: {"type": "json_object"}` works on both.
   - Because of the 400, CAIMEx falls back through `CAIMEX_FALLBACK_MODELS` to `qwen3-omni-30b-a3b-instruct`. That model ignores the schema and replies in prose, so `json.loads` in `CaimexProvider.complete()` (`llm/caimex.py:110`) raises `JSONDecodeError`.
   - Fix: in `complete()`, send `{"type": "json_object"}` and put the JSON schema in the system prompt. `ExtractionResult.model_validate` already validates the shape. Also catch `JSONDecodeError` and raise or retry instead of returning a 500, and remove `qwen3-omni-30b-a3b-instruct` from the text fallback chain. Once this is merged, redeploy Coolify app `creditledger-api` and the demo should work.
+
+# Handoff from feat/web-polish
+
+- **Routes:** `/` is now the landing page; the dashboard moved to `/ledger`. `docs/screenshots.ts` (`path: "/"`, `name: "home"`) now captures the landing page; add `/ledger` if the dashboard shot is wanted. README line 109 can list `/ledger`.
+- **API: return `model` and `latency_ms` on `WebChatResponse`** (text and `/voice`). The demo badge shows "Model: gemini-3.6-flash via CAIMEx · 1.2s" when they are present; until then it shows "Via CAIMEx · 1.2s" timed in the browser and never guesses a model name.
+- **API: `/channels/webchat/voice` now receives real browser recordings**, `audio/webm;codecs=opus` (Chrome, Firefox) or `audio/mp4` (Safari). Verified with the mock provider only. Check the CAIMEx path with a WebM clip; the API image has ffmpeg if conversion is needed.
+- **ESLint should ignore `out/`.** After a static export build, `eslint .` lints the exported bundles and fails. Add `"out/**"` to the ignores in `apps/web/eslint.config.mjs`.

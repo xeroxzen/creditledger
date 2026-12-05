@@ -5,10 +5,16 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/", label: "Dashboard" },
   { href: "/demo", label: "Live demo" },
+  { href: "/ledger", label: "Ledger" },
   { href: "/statement", label: "Statement" },
 ];
+
+/* The static export serves /demo as /demo/, so compare without the trailing slash. */
+function isActive(pathname: string | null, href: string): boolean {
+  const path = pathname && pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return path === href;
+}
 
 export function Navbar() {
   const pathname = usePathname();
@@ -23,7 +29,7 @@ export function Navbar() {
 
         <nav aria-label="Main" className="flex items-center gap-1">
           {LINKS.map((link) => {
-            const active = pathname === link.href;
+            const active = isActive(pathname, link.href);
             return (
               <Link
                 key={link.href}
@@ -53,7 +59,12 @@ function ReceiptMark() {
         d="M8 6h10v13.5l-1.67-1.4-1.66 1.4-1.67-1.4-1.67 1.4-1.66-1.4L8 19.5V6Z"
         fill="var(--on-accent)"
       />
-      <path d="M10.5 9.5h5M10.5 12.5h5M10.5 15.5h3" stroke="var(--accent)" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d="M10.5 9.5h5M10.5 12.5h5M10.5 15.5h3"
+        stroke="var(--accent)"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
