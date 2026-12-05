@@ -29,7 +29,7 @@ DNS: an `A` record `api.creditledger.vectradynamics.com -> 167.233.54.253` (the 
    | `CAIMEX_AUDIO_MODEL` | no | `gemini-3.6-flash` (default) |
    | `CAIMEX_STT_MODEL` | no | `languages-lab-stt-large-1.3` (default); alternative `gpt-4o-transcribe` |
    | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | for WhatsApp voice notes | from the Twilio console |
-   | `POSTGRES_USER`, `POSTGRES_DB` | no | default `creditledger` |
+   | `POSTGRES_USER`, `POSTGRES_DB` | yes | Postgres only reads these when the volume is first created. The live database was created as `bhuku`/`bhuku`, so production must keep those values until the role and database are renamed with `ALTER ROLE` / `ALTER DATABASE`. New installs can use `creditledger`. |
 
 5. Deploy. Alembic migrations run automatically on every API container start (`alembic upgrade head` in the image CMD). Postgres data lives in the named volume `creditledger_pgdata`.
 6. Seed demo data (once). In Coolify open the `api` container's Terminal and run:
