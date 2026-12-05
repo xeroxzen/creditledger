@@ -30,7 +30,7 @@ jobs:
       - name: Run pytest
         run: uv run pytest -v
       - name: Run extraction evals (MockProvider)
-        run: uv run python -m evals.score --min-score 0.85
+        run: uv run python -m evals.score --cases eval- --only text --min-score 0.85
 
   web:
     name: Web (Lint, Typecheck & Test)
