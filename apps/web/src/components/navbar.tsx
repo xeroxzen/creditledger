@@ -2,61 +2,57 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, LayoutDashboard, MessageSquareText, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const LINKS = [
+  { href: "/", label: "Dashboard" },
+  { href: "/demo", label: "Live demo" },
+];
 
 export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-700 text-white shadow-sm">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="block text-base font-bold tracking-tight text-slate-900">Bhuku</span>
-              <span className="block text-[11px] leading-none text-slate-500">
-                Creditledger • E-Novate 2026
-              </span>
-            </div>
-          </Link>
+    <header className="sticky top-0 z-40 bg-canvas/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-2.5 rounded-control">
+          <ReceiptMark />
+          <span className="display text-[20px] text-ink">Creditledger</span>
+        </Link>
 
-          <nav className="flex items-center gap-1">
-            <Link
-              href="/"
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                pathname === "/"
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-              )}
-            >
-              <LayoutDashboard className="h-4 w-4" />
-              Trader Dashboard
-            </Link>
-            <Link
-              href="/demo"
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                pathname === "/demo"
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-              )}
-            >
-              <MessageSquareText className="h-4 w-4" />
-              Judge Live Demo
-            </Link>
-          </nav>
-        </div>
-
-        <div className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 md:flex">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          PIN-Free • Phone Hashed • Trader-Owned
-        </div>
+        <nav aria-label="Main" className="flex items-center gap-1">
+          {LINKS.map((link) => {
+            const active = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center rounded-control px-3.5 text-sm transition-colors duration-150 sm:h-9",
+                  active ? "bg-wash text-ink" : "text-ink-2 hover:text-ink",
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </header>
+  );
+}
+
+/* A till receipt with a torn lower edge, on a marigold tile. Drawn here, not a brand asset. */
+function ReceiptMark() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+      <rect width="26" height="26" rx="6" fill="var(--accent)" />
+      <path
+        d="M8 6h10v13.5l-1.67-1.4-1.66 1.4-1.67-1.4-1.67 1.4-1.66-1.4L8 19.5V6Z"
+        fill="var(--on-accent)"
+      />
+      <path d="M10.5 9.5h5M10.5 12.5h5M10.5 15.5h3" stroke="var(--accent)" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
   );
 }

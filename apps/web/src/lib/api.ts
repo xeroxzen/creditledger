@@ -1,5 +1,7 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+export type TxType = "sale" | "purchase" | "expense" | "loan_in" | "loan_out";
+
 export interface Trader {
   id: string;
   phone_hash: string;
@@ -15,7 +17,7 @@ export interface Transaction {
   id: string;
   trader_id: string;
   source_message_id: string | null;
-  tx_type: "sale" | "purchase" | "expense" | "loan_in" | "loan_out";
+  tx_type: TxType;
   item: string;
   quantity: number | null;
   amount: string;
@@ -24,6 +26,14 @@ export interface Transaction {
   confidence: number;
   is_edited: boolean;
   occurred_at: string;
+}
+
+export interface TransactionUpdate {
+  tx_type?: TxType;
+  item?: string;
+  amount?: string;
+  currency?: "USD" | "ZiG";
+  counterparty?: string | null;
 }
 
 export interface DailyChartPoint {
@@ -80,56 +90,111 @@ export interface WebChatResponse {
   needs_clarification: boolean;
 }
 
-async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`API ${res.status}: ${body}`);
+export interface Health {
+  status: string;
+  service: string;
+  llm_provider: string;
+}
+
+/**
+ * `unreachable` means the request never got an answer (API stopped, wrong port).
+ * Otherwise `status` holds the HTTP status the API answered with.
+ */
+export class ApiError extends Error {
+  readonly unreachable: boolean;
+  readonly status: number | null;
+
+  constructor(message: string, options: { unreachable?: boolean; status?: number } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.unreachable = options.unreachable ?? false;
+    this.status = options.status ?? null;
   }
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, cache: "no-store" });
+  } catch {
+    throw new ApiError(`No answer from the API at ${API_URL}`, { unreachable: true });
+  }
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") detail = body.detail;
+    } catch {
+      // The body was not JSON. The status code is enough.
+    }
+    throw new ApiError(detail || `The API answered with status ${res.status}`, {
+      status: res.status,
+    });
+  }
+  return res;
+}
+
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await request(path, init);
   return res.json() as Promise<T>;
 }
 
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+export const DEMO_TRADER_NAME = "Mai Chipo's Market Stall";
+
 export const api = {
+  health: () => fetchJson<Health>("/health"),
   listTraders: () => fetchJson<Trader[]>("/api/traders"),
   getSummary: (traderId: string) => fetchJson<DashboardSummary>(`/api/traders/${traderId}/summary`),
-  listTransactions: (traderId: string) =>
-    fetchJson<Transaction[]>(`/api/traders/${traderId}/transactions?limit=100`),
-  listMessages: (traderId: string) =>
-    fetchJson<ChatMessage[]>(`/api/traders/${traderId}/messages?limit=60`),
+  listTransactions: (traderId: string, limit = 500) =>
+    fetchJson<Transaction[]>(`/api/traders/${traderId}/transactions?limit=${limit}`),
+  listMessages: (traderId: string, limit = 1000) =>
+    fetchJson<ChatMessage[]>(`/api/traders/${traderId}/messages?limit=${limit}`),
+  updateTransaction: (txId: string, changes: TransactionUpdate) =>
+    fetchJson<Transaction>(`/api/transactions/${txId}`, {
+      method: "PATCH",
+      headers: JSON_HEADERS,
+      body: JSON.stringify(changes),
+    }),
   deleteTransaction: async (txId: string) => {
-    const res = await fetch(`${API_URL}/api/transactions/${txId}`, { method: "DELETE" });
-    if (!res.ok) throw new Error(`Failed to delete transaction (${res.status})`);
+    await request(`/api/transactions/${txId}`, { method: "DELETE" });
   },
   createStatement: (traderId: string) =>
     fetchJson<Statement>(`/api/traders/${traderId}/statements`, { method: "POST" }),
   sendWebChat: (phone: string, text: string, consentAccepted = true) =>
     fetchJson<WebChatResponse>("/channels/webchat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: JSON_HEADERS,
       body: JSON.stringify({
         phone,
         text,
-        trader_name: "Mai Chipo's Market Stall",
+        trader_name: DEMO_TRADER_NAME,
         consent_accepted: consentAccepted,
       }),
     }),
-  sendVoiceSample: async (phone: string, sampleTag = "shona") => {
+  sendVoiceSample: (phone: string, sampleTag = "shona") => {
     const form = new FormData();
     form.append("phone", phone);
-    form.append("trader_name", "Mai Chipo's Market Stall");
+    form.append("trader_name", DEMO_TRADER_NAME);
     form.append("consent_accepted", "true");
     form.append(
       "audio",
       new Blob([`${sampleTag}-demo-voice-note`], { type: "audio/ogg" }),
       "voice.ogg",
     );
-    const res = await fetch(`${API_URL}/channels/webchat/voice`, { method: "POST", body: form });
-    if (!res.ok) throw new Error(`Voice upload failed (${res.status})`);
-    return res.json() as Promise<WebChatResponse>;
+    return fetchJson<WebChatResponse>("/channels/webchat/voice", { method: "POST", body: form });
   },
   statementPdfUrl: (statementId: string) => `${API_URL}/api/statements/${statementId}/pdf`,
   sharedPdfUrl: (shareToken: string) => `${API_URL}/api/statements/share/${shareToken}/pdf`,
 };
+
+/** The statement endpoint answers with an attachment, so this saves the file and the page stays put. */
+export function saveFile(url: string) {
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.rel = "noopener";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}

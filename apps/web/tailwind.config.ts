@@ -5,14 +5,48 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#ecfdf5",
-          100: "#d1fae5",
-          600: "#059669",
-          700: "#047857",
-          800: "#065f46",
-          900: "#064e3b",
+        canvas: "var(--canvas)",
+        surface: { DEFAULT: "var(--surface)", 2: "var(--surface-2)" },
+        paper: "var(--paper)",
+        neg: "var(--neg)",
+        onaccent: "var(--on-accent)",
+        ink: {
+          DEFAULT: "var(--ink)",
+          2: "var(--ink-2)",
+          3: "var(--ink-3)",
         },
+        line: {
+          DEFAULT: "var(--line)",
+          strong: "var(--line-strong)",
+        },
+        accent: {
+          DEFAULT: "var(--accent)",
+          strong: "var(--accent-strong)",
+        },
+        out: { DEFAULT: "var(--out)", soft: "var(--out-soft)" },
+        fresh: "var(--fresh)",
+        wash: "var(--wash)",
+        chat: {
+          wall: "var(--chat-wall)",
+          mine: "var(--chat-mine)",
+          theirs: "var(--chat-theirs)",
+          bar: "var(--chat-bar)",
+          send: "var(--chat-send)",
+        },
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
+      },
+      borderRadius: {
+        chip: "4px",
+        control: "7px",
+        card: "14px",
+        phone: "38px",
+      },
+      boxShadow: {
+        float: "0 24px 60px -24px rgba(22, 20, 15, 0.35)",
       },
     },
   },

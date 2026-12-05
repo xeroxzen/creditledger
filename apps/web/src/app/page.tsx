@@ -1,290 +1,477 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Check, Copy, Download, RefreshCw } from "lucide-react";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarCheck2,
-  FileDown,
-  MessageSquareText,
-  RefreshCw,
-  Share2,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
-import { api, type DashboardSummary, type Statement, type Trader, type Transaction } from "@/lib/api";
-import { formatMoney } from "@/lib/utils";
+  api,
+  API_URL,
+  ApiError,
+  saveFile,
+  type DashboardSummary,
+  type Statement,
+  type Trader,
+  type Transaction,
+  type TransactionUpdate,
+} from "@/lib/api";
+import {
+  cn,
+  dailySeries,
+  dayKey,
+  formatDay,
+  formatTime,
+  languageName,
+  parseApiDate,
+} from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Select } from "@/components/ui/input";
 import { CashflowChart } from "@/components/cashflow-chart";
 import { LedgerTable } from "@/components/ledger-table";
+import { MoneySummary } from "@/components/money-summary";
+import { LedgerSpot, PixelLoader } from "@/components/ui/marks";
+
+type LoadState = "loading" | "ready" | "empty" | "error";
+
+const BUSINESS_TYPES: Record<string, string> = {
+  market_vendor: "Market vendor",
+  tuckshop: "Tuckshop",
+  hairdresser: "Hairdresser",
+};
+
+function businessLabel(code: string): string {
+  if (BUSINESS_TYPES[code]) return BUSINESS_TYPES[code];
+  const words = code.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export default function DashboardPage() {
+  const [state, setState] = useState<LoadState>("loading");
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [traders, setTraders] = useState<Trader[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("");
+  const [selectedId, setSelectedId] = useState("");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [latestStmt, setLatestStmt] = useState<Statement | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = useCallback(async (preferredId?: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await api.listTraders();
-      setTraders(list);
-      const targetId = preferredId || selectedId || list[0]?.id;
-      if (!targetId) {
-        setSummary(null);
-        setTransactions([]);
-        return;
+  const [statement, setStatement] = useState<Statement | null>(null);
+  const [statementBusy, setStatementBusy] = useState(false);
+  const [statementError, setStatementError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const loadTrader = useCallback(async (traderId: string) => {
+    const [sum, txs] = await Promise.all([api.getSummary(traderId), api.listTransactions(traderId)]);
+    setSummary(sum);
+    setTransactions(txs);
+  }, []);
+
+  const load = useCallback(
+    async (preferredId?: string) => {
+      try {
+        const list = await api.listTraders();
+        setTraders(list);
+        const target = list.find((t) => t.id === preferredId) ?? list[0];
+        if (!target) {
+          setSummary(null);
+          setTransactions([]);
+          setState("empty");
+          return;
+        }
+        setSelectedId(target.id);
+        await loadTrader(target.id);
+        setLoadError(null);
+        setState("ready");
+      } catch (err) {
+        setLoadError(err instanceof ApiError ? err : new ApiError("Something went wrong"));
+        setState("error");
       }
-      setSelectedId(targetId);
-      const [sum, txs] = await Promise.all([
-        api.getSummary(targetId),
-        api.listTransactions(targetId),
-      ]);
-      setSummary(sum);
-      setTransactions(txs);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to connect to Bhuku API");
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedId]);
+    },
+    [loadTrader],
+  );
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    void load();
+  }, [load]);
 
-  const handleGenerateStatement = async () => {
+  const retry = () => {
+    setState("loading");
+    void load(selectedId);
+  };
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load(selectedId);
+    setRefreshing(false);
+  };
+
+  const selectTrader = (traderId: string) => {
+    setStatement(null);
+    setStatementError(null);
+    setState("loading");
+    void load(traderId);
+  };
+
+  const downloadStatement = async () => {
     if (!selectedId) return;
-    setGeneratingPdf(true);
+    setStatementBusy(true);
+    setStatementError(null);
+    setCopied(false);
     try {
-      const stmt = await api.createStatement(selectedId);
-      setLatestStmt(stmt);
-      window.open(api.statementPdfUrl(stmt.id), "_blank");
+      const created = await api.createStatement(selectedId);
+      setStatement(created);
+      saveFile(api.statementPdfUrl(created.id));
+    } catch (err) {
+      setStatementError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
-      setGeneratingPdf(false);
+      setStatementBusy(false);
     }
   };
 
-  const handleDeleteTx = async (txId: string) => {
-    await api.deleteTransaction(txId);
-    await loadData(selectedId);
+  const copyShareLink = async () => {
+    if (!statement) return;
+    try {
+      await navigator.clipboard.writeText(api.sharedPdfUrl(statement.share_token));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   };
 
+  const updateTx = async (id: string, changes: TransactionUpdate) => {
+    await api.updateTransaction(id, changes);
+    await loadTrader(selectedId);
+  };
+
+  const deleteTx = async (id: string) => {
+    await api.deleteTransaction(id);
+    await loadTrader(selectedId);
+  };
+
+  const usdSeries = useMemo(() => dailySeries(transactions, "USD", 14), [transactions]);
+  const zigSeries = useMemo(() => dailySeries(transactions, "ZiG", 14), [transactions]);
+
+  if (state === "loading") return <DashboardSkeleton />;
+
+  if (state === "error") {
+    return (
+      <StatePanel
+        quiet
+        title="The ledger could not be loaded"
+        body={
+          loadError?.unreachable ? (
+            <>
+              The API at <span className="figure text-ink">{API_URL}</span> did not answer. Start it
+              with <span className="figure text-ink">make dev</span> and try again. Nothing here
+              needs the internet.
+            </>
+          ) : (
+            <>{loadError?.message}</>
+          )
+        }
+        action={<Button onClick={retry}>Try again</Button>}
+      />
+    );
+  }
+
+  if (state === "empty" || !summary) {
+    return (
+      <StatePanel
+        title="No ledger yet"
+        body={
+          <>
+            A ledger starts with the first message a trader sends. Send one in the live demo, or
+            load 30 days of sample entries with <span className="figure text-ink">make seed</span>.
+          </>
+        }
+        action={
+          <Link
+            href="/demo"
+            className="inline-flex h-11 items-center rounded-control bg-accent px-4 text-sm font-medium text-onaccent transition-colors duration-150 hover:bg-accent-strong sm:h-9"
+          >
+            Open the live demo
+          </Link>
+        }
+      />
+    );
+  }
+
+  const trader = summary.trader;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {summary?.trader.name || "Trader Ledger Dashboard"}
+    <div className="enter">
+      <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="kicker">
+            {businessLabel(trader.business_type)}, messages in {languageName(trader.language)}
+          </p>
+          <h1 className="display mt-4 text-[40px] text-ink sm:text-[56px] lg:text-[68px]">
+            <span className="reveal">
+              <span>{trader.name}</span>
+            </span>
           </h1>
-          <p className="text-sm text-slate-500">
-            Structured cashflow history from WhatsApp &amp; WebChat messages.
+          <p className="mt-4 max-w-[58ch] text-[15px] leading-6 text-ink-2">
+            This ledger was built from the WhatsApp messages and voice notes the trader sent. The
+            figures are self-reported by the trader and structured by AI.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {traders.length > 1 && (
-            <select
+            <Select
+              aria-label="Trader"
+              className="w-full sm:w-56"
               value={selectedId}
-              onChange={(e) => void loadData(e.target.value)}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+              onChange={(e) => selectTrader(e.target.value)}
             >
               {traders.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
-          <Button variant="outline" onClick={() => void loadData(selectedId)}>
-            <RefreshCw className="h-4 w-4" />
-            Refresh
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Refresh the ledger"
+            title="Refresh"
+            onClick={() => void refresh()}
+            disabled={refreshing}
+          >
+            <RefreshCw
+              className={cn("h-4 w-4", refreshing && "animate-spin motion-reduce:animate-none")}
+              strokeWidth={1.5}
+            />
           </Button>
-          <Button onClick={handleGenerateStatement} disabled={!selectedId || generatingPdf}>
-            <FileDown className="h-4 w-4" />
-            {generatingPdf ? "Generating..." : "Download Monthly PDF"}
+          <Button
+            className="flex-1 sm:flex-none"
+            onClick={() => void downloadStatement()}
+            disabled={statementBusy}
+            aria-busy={statementBusy}
+          >
+            {statementBusy ? <PixelLoader /> : <Download className="h-4 w-4" strokeWidth={2} />}
+            Download statement (PDF)
           </Button>
-          <Link href="/demo">
-            <Button variant="secondary">
-              <MessageSquareText className="h-4 w-4" />
-              Open Judge Demo
-            </Button>
-          </Link>
         </div>
-      </div>
+      </header>
 
-      {error && (
-        <Card className="border-amber-200 bg-amber-50">
-          <CardContent className="p-4 text-sm text-amber-900">
-            Could not reach the Bhuku API ({error}). Make sure the backend is running via{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">make dev</code>{" "}
-            and seeded via{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">make seed</code>.
-          </CardContent>
-        </Card>
-      )}
-
-      {latestStmt && (
-        <Card className="border-emerald-200 bg-emerald-50/70">
-          <CardContent className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
-            <div className="text-sm text-emerald-900">
-              <strong>Expiring Lender Share Link Ready:</strong>{" "}
+      <div aria-live="polite">
+        {statementError && (
+          <p className="panel mt-6 px-4 py-3 text-out">
+            The statement was not created. {statementError}
+          </p>
+        )}
+        {statement && (
+          <div className="panel mt-6 flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 text-ink-2">
+              <span className="text-ink">The statement has been downloaded.</span> A lender can open
+              the same PDF with a private link until{" "}
+              <span className="figure text-ink">
+                {formatDay(parseApiDate(statement.share_expires_at))},{" "}
+                {formatTime(parseApiDate(statement.share_expires_at))}
+              </span>
+              .
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
               <a
-                href={api.sharedPdfUrl(latestStmt.share_token)}
+                className="link px-1"
+                href={api.sharedPdfUrl(statement.share_token)}
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
               >
-                {api.sharedPdfUrl(latestStmt.share_token)}
+                Open lender link
               </a>
+              <Button variant="outline" size="sm" onClick={() => void copyShareLink()}>
+                {copied ? (
+                  <Check className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <Copy className="h-4 w-4" strokeWidth={1.5} />
+                )}
+                {copied ? "Link copied" : "Copy lender link"}
+              </Button>
             </div>
-            <Badge variant="default">
-              <Share2 className="mr-1 h-3 w-3" />
-              Expires {new Date(latestStmt.share_expires_at).toLocaleString()}
-            </Badge>
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !summary ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-3 p-12 text-center">
-            <p className="text-base font-medium text-slate-800">No trader ledger found yet.</p>
-            <p className="max-w-md text-sm text-slate-500">
-              Run <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">make seed</code>{" "}
-              to load 30 days of demo transactions, or jump straight into the Judge Live Demo and
-              send a message!
-            </p>
-            <Link href="/demo">
-              <Button>Launch Judge Live Demo</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {summary && (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center justify-between">
-                  30-Day Income
-                  <ArrowUpRight className="h-4 w-4 text-emerald-600" />
-                </CardDescription>
-                <CardTitle className="text-2xl text-emerald-700">
-                  {formatMoney(summary.total_income_usd, "USD")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-slate-500">
-                + {formatMoney(summary.total_income_zig, "ZiG")}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center justify-between">
-                  30-Day Stock &amp; Expenses
-                  <ArrowDownRight className="h-4 w-4 text-amber-600" />
-                </CardDescription>
-                <CardTitle className="text-2xl text-slate-900">
-                  {formatMoney(summary.total_expenses_usd, "USD")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-slate-500">
-                + {formatMoney(summary.total_expenses_zig, "ZiG")}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center justify-between">
-                  Net Cashflow
-                  <Wallet className="h-4 w-4 text-emerald-700" />
-                </CardDescription>
-                <CardTitle className="text-2xl text-slate-900">
-                  {formatMoney(summary.net_usd, "USD")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-slate-500">
-                Net ZiG: {formatMoney(summary.net_zig, "ZiG")}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center justify-between">
-                  Trading Consistency
-                  <CalendarCheck2 className="h-4 w-4 text-sky-600" />
-                </CardDescription>
-                <CardTitle className="text-2xl text-slate-900">
-                  {summary.active_trading_days} / 30 days
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-slate-500">
-                {summary.transaction_count} structured entries logged
-              </CardContent>
-            </Card>
           </div>
+        )}
+      </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>Daily Cashflow (Last 14 Active Days, USD)</CardTitle>
-                <CardDescription>Income vs stock purchases &amp; operating expenses</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <CashflowChart data={summary.daily_series} />
-              </CardContent>
-            </Card>
+      <section
+        aria-labelledby="summary-title"
+        className="hero relative mt-8 overflow-hidden rounded-[20px] px-5 py-6 sm:px-8 sm:py-8"
+      >
+        <div aria-hidden="true" className="dots pointer-events-none absolute inset-0" />
+        <div className="relative">
+          <h2 id="summary-title" className="mono-label">
+            Last 30 days
+          </h2>
+          <div className="mt-5 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <MoneySummary summary={summary} />
+            <TradingDays transactions={transactions} entryCount={summary.transaction_count} />
+          </div>
+        </div>
+      </section>
 
-            <Card className="border-emerald-200/80 bg-gradient-to-b from-emerald-50/60 to-white">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-emerald-900">
-                  <Sparkles className="h-4 w-4 text-emerald-600" />
-                  Weekly AI Insights
-                </CardTitle>
-                <CardDescription>
-                  Plain-language summary in trader&apos;s language ({summary.trader.language.toUpperCase()})
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {summary.insights.map((insight, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-lg border border-emerald-100 bg-white p-3 text-sm text-slate-700 shadow-sm"
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section aria-labelledby="cashflow-title" className="panel min-w-0 px-5 py-6 sm:px-8">
+          <h2 id="cashflow-title" className="mono-label">
+            Cashflow, last 14 days
+          </h2>
+          <div className="mt-5 grid gap-10">
+            <CashflowChart points={usdSeries} currency="USD" title="US dollars" />
+            <CashflowChart points={zigSeries} currency="ZiG" title="ZiG" />
+          </div>
+        </section>
+
+        <section aria-labelledby="insights-title" className="panel min-w-0 px-5 py-6 sm:px-8">
+          <h2 id="insights-title" className="mono-label">
+            This week&rsquo;s insights
+          </h2>
+          <p className="mt-1 text-[13px] text-ink-2">
+            Written by AI for the trader, in {languageName(trader.language)}
+          </p>
+          {summary.insights.length ? (
+            <ol className="mt-5 grid gap-6">
+              {summary.insights.slice(0, 3).map((insight, index) => (
+                <li key={index} className="grid grid-cols-[auto_1fr] gap-x-4">
+                  <span className="figure-lead text-[32px] leading-8 text-accent">{index + 1}</span>
+                  <p
+                    className="min-w-0 text-[16px] leading-[24px] tracking-[-0.015em] text-ink"
+                    lang={trader.language}
                   >
                     {insight}
-                  </div>
-                ))}
-                <p className="pt-1 text-[11px] italic text-slate-400">
-                  Self-reported by trader, AI-structured.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-5 text-[13px] text-ink-2">
+              Insights appear after the first week of entries
+            </p>
+          )}
+        </section>
+      </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Ledger Entries</CardTitle>
-              <CardDescription>
-                Every entry links back to its source WhatsApp/WebChat message and can be undone or
-                edited.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <LedgerTable transactions={transactions} onDelete={handleDeleteTx} />
-            </CardContent>
-          </Card>
-        </>
-      )}
+      <section aria-labelledby="ledger-title" className="mt-14">
+        <div className="mx-auto max-w-[920px]">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <h2 id="ledger-title" className="display text-[32px] text-ink sm:text-[40px]">
+              The ledger
+            </h2>
+            <p className="max-w-[40ch] text-[13px] text-ink-2 sm:text-right">
+              Fix an entry the AI got wrong, or delete it. Edited entries are marked.
+            </p>
+          </div>
+          <LedgerTable
+            className="mt-6"
+            heading={trader.name}
+            transactions={transactions}
+            onUpdate={updateTx}
+            onDelete={deleteTx}
+            showConfidence
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * One square per calendar day, filled when the trader recorded anything that
+ * day. A lender reads this as how regularly the business trades.
+ */
+function TradingDays({
+  transactions,
+  entryCount,
+}: {
+  transactions: Transaction[];
+  entryCount: number;
+}) {
+  const days = useMemo(() => {
+    const active = new Set(transactions.map((tx) => dayKey(parseApiDate(tx.occurred_at))));
+    const today = new Date();
+    return Array.from({ length: 30 }, (_, i) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (29 - i));
+      return { date, active: active.has(dayKey(date)) };
+    });
+  }, [transactions]);
+  const activeCount = days.filter((d) => d.active).length;
+
+  return (
+    <div className="min-w-0">
+      <p className="mono-label">Days with entries</p>
+      <p className="mt-2 text-[40px] leading-[0.95] text-ink sm:text-[56px] xl:text-[68px]">
+        <span className="figure-lead">{activeCount}</span>
+        <span className="ml-2 font-sans text-sm font-normal tracking-normal text-ink-2">of the last 30</span>
+      </p>
+      <div
+        className="mt-5 grid max-w-[360px] grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px]"
+        role="img"
+        aria-label={`Entries were recorded on ${activeCount} of the last 30 days`}
+      >
+        {days.map((d) => (
+          <span
+            key={d.date.toISOString()}
+            title={`${formatDay(d.date)}: ${d.active ? "entries recorded" : "no entries"}`}
+            className={cn(
+              "h-5 rounded-[1px]",
+              d.active ? "bg-ink" : "bg-transparent shadow-[inset_0_0_0_1px_var(--line-strong)]",
+            )}
+          />
+        ))}
+      </div>
+      <p className="mt-1 flex max-w-[360px] justify-between text-[11px] leading-4 text-ink-3">
+        <span>{formatDay(days[0].date)}</span>
+        <span>Today</span>
+      </p>
+      <p className="mt-2 text-[13px] leading-5 text-ink-2">
+        <span className="figure text-ink">{entryCount}</span> entries in the period. An empty square
+        is a day with none.
+      </p>
+    </div>
+  );
+}
+
+function StatePanel({
+  title,
+  body,
+  action,
+  quiet = false,
+}: {
+  quiet?: boolean;
+  title: string;
+  body: React.ReactNode;
+  action: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-md py-16 sm:py-24">
+      <LedgerSpot quiet={quiet} className="mb-5" />
+      <h1 className="display text-[32px] text-ink">{title}</h1>
+      <p className="mt-2 text-ink-2">{body}</p>
+      <div className="mt-5">{action}</div>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading the ledger">
+      <div className="skeleton h-4 w-48" />
+      <div className="skeleton mt-2 h-9 w-72 max-w-full" />
+      <div className="skeleton mt-3 h-4 w-full max-w-[520px]" />
+      <div className="mt-10 grid gap-x-12 gap-y-6 border-t border-line pt-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-2 gap-x-12">
+          <div className="skeleton h-24" />
+          <div className="skeleton h-24" />
+        </div>
+        <div className="skeleton h-24" />
+      </div>
+      <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="skeleton h-64" />
+        <div className="skeleton h-64" />
+      </div>
+      <div className="mt-10 space-y-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="skeleton h-9" />
+        ))}
+      </div>
     </div>
   );
 }

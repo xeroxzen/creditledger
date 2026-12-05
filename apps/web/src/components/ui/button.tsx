@@ -2,22 +2,21 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+/* Touch sizes are 44px tall. From the sm breakpoint up they tighten to desktop sizes. */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100",
   {
     variants: {
       variant: {
-        default: "bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm",
-        outline: "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
-        secondary: "bg-slate-100 text-slate-900 hover:bg-slate-200",
-        ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-        destructive: "bg-rose-600 text-white hover:bg-rose-700",
+        default: "bg-accent text-onaccent hover:bg-accent-strong",
+        outline: "bg-wash text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-line",
+        ghost: "text-ink-2 hover:bg-wash hover:text-ink",
+        danger: "bg-wash text-out shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-line",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-11 rounded-lg px-6",
-        icon: "h-9 w-9",
+        default: "h-11 px-4 sm:h-9 sm:px-3.5",
+        sm: "h-11 px-3 sm:h-8 sm:px-2.5 sm:text-[13px]",
+        icon: "h-11 w-11 sm:h-9 sm:w-9",
       },
     },
     defaultVariants: {
@@ -32,8 +31,13 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  ({ className, variant, size, type = "button", ...props }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
   ),
 );
 Button.displayName = "Button";

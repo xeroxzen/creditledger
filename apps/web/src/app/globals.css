@@ -2,7 +2,370 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Direction
+  Product: a trader's cashbook, kept from WhatsApp messages and read by lenders.
+  Character: a clean shop counter in daylight. White, exact, with one loud colour.
+  World: the till. White counter, an orange price card, and the till roll the day's
+  takings are printed on.
+  Moments: the orange card holding the net figures, and a new line printing onto
+  the receipt.
+  Signature: the ledger is a till-roll receipt with a torn lower edge. Outflows carry
+  a minus sign, never a red colour.
+  Reference: Pin UI for display type and object-like components, in a white and
+  orange palette chosen by the owner; Sophon density inside the receipt.
+*/
+
+:root {
+  --canvas: #ffffff;
+  --surface: #f5f4f0;
+  --surface-2: #eceae4;
+  --ink: #16140f;
+  --ink-2: rgba(22, 20, 15, 0.66);
+  --ink-3: rgba(22, 20, 15, 0.44);
+  --line: rgba(22, 20, 15, 0.09);
+  --line-strong: rgba(22, 20, 15, 0.18);
+  --accent: #ff5a1f;
+  --accent-strong: #f04a0e;
+  --on-accent: #1a0d05;
+  --neg: rgba(22, 20, 15, 0.66);
+  --out: #b3261e; /* errors and refusals only, never money */
+  --out-soft: rgba(22, 20, 15, 0.22);
+  --fresh: rgba(255, 90, 31, 0.14);
+  --wash: rgba(22, 20, 15, 0.045);
+
+  --paper: #fffdf8;
+
+  /* Chat on a phone. Generic messenger colours, no brand assets. */
+  --chat-wall: #efeae2;
+  --chat-bar: #ffffff;
+  --chat-theirs: #ffffff;
+  --chat-mine: #d9fdd3;
+  --chat-send: #1daa61;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-press: 120ms;
+  --t-ui: 180ms;
+  --t-enter: 520ms;
+  --stagger: 70ms;
+}
+
+/* The orange card. Tokens flip to dark ink on orange, so components need no changes. */
+.hero {
+  --ink: #1a0d05;
+  --ink-2: rgba(26, 13, 5, 0.74);
+  --ink-3: rgba(26, 13, 5, 0.58);
+  --line: rgba(26, 13, 5, 0.14);
+  --line-strong: rgba(26, 13, 5, 0.28);
+  --neg: rgba(26, 13, 5, 0.74);
+  --wash: rgba(26, 13, 5, 0.08);
+  --surface: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+.hero button,
+.hero a {
+  --accent: #1a0d05;
+  --accent-strong: #000000;
+  --on-accent: #ffffff;
+}
+
+/* Anything on the receipt uses ink for emphasis, so orange stays rare. */
+.paper {
+  --surface: var(--paper);
+  --wash: rgba(22, 20, 15, 0.04);
+  --fresh: rgba(255, 90, 31, 0.2);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--canvas);
+  color-scheme: light;
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 21px;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@layer components {
+  .figure {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "zero" 0;
+    letter-spacing: -0.01em;
+  }
+
+  /* Lead figures: the display face, tight, with lining tabular numerals. */
+  .figure-lead {
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+
+  .display {
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  /* Section badge: a small marigold square and a mono label in a hairline box. */
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 26px;
+    padding: 0 10px 0 8px;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    background: var(--wash);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .kicker::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+  }
+
+  /* A quiet panel that sits in the flow: one step off the canvas, no border, no shadow. */
+  .panel {
+    background: var(--surface);
+    border-radius: 14px;
+  }
+
+  /* The receipt. Cream paper with a torn lower edge. */
+  .sheet {
+    background: var(--surface);
+    border-radius: 3px 3px 0 0;
+    padding-bottom: 10px;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
+      14px 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  }
+
+  /* The receipt lies on the counter: the shadow follows the torn edge. */
+  .receipt {
+    filter: drop-shadow(0 1px 0 rgba(22, 20, 15, 0.1)) drop-shadow(0 22px 28px rgba(22, 20, 15, 0.1));
+  }
+
+  .label {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-2);
+  }
+
+  .mono-label {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  .skeleton {
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--wash) 0%, var(--line-strong) 45%, var(--wash) 90%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  /* Dot matrix behind the hero, fading out toward the content. */
+  .dots {
+    background-image: radial-gradient(rgba(26, 13, 5, 0.22) 1px, transparent 1.2px);
+    background-size: 14px 14px;
+    -webkit-mask-image: radial-gradient(120% 90% at 85% 0%, #000 0%, transparent 62%);
+    mask-image: radial-gradient(120% 90% at 85% 0%, #000 0%, transparent 62%);
+  }
+  .glow {
+    background: radial-gradient(closest-side, rgba(255, 90, 31, 0.22), transparent);
+    filter: blur(20px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    text-decoration-thickness: 2.5px;
+  }
+}
+
+/* One entrance per screen: children rise out of place in reading order. */
+.enter > * {
+  animation: rise var(--t-enter) var(--ease-out) both;
+}
+.enter > *:nth-child(2) {
+  animation-delay: calc(var(--stagger) * 1);
+}
+.enter > *:nth-child(3) {
+  animation-delay: calc(var(--stagger) * 2);
+}
+.enter > *:nth-child(4) {
+  animation-delay: calc(var(--stagger) * 3);
+}
+.enter > *:nth-child(n + 5) {
+  animation-delay: calc(var(--stagger) * 4);
+}
+
+/* A line of display text sliding up out of a mask. */
+.reveal {
+  display: block;
+  overflow: hidden;
+  /* Room for descenders, which the tight line height would otherwise clip. */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.reveal > span {
+  display: block;
+  animation: slide-up 600ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+.bubble-in {
+  animation: bubble-in var(--t-ui) var(--ease-out) both;
+}
+
+/* A new line printing onto the receipt. */
+.row-fresh {
+  animation:
+    print 420ms var(--ease-out) both,
+    fresh 2.6s ease 200ms both;
+}
+
+.bar-grow {
+  transform-origin: bottom;
+  animation: grow 620ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.bar-grow-down {
+  transform-origin: top;
+  animation: grow 620ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+@keyframes print {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes fresh {
+  from {
+    background-color: rgba(255, 90, 31, 0.5);
+  }
+  to {
+    background-color: var(--fresh);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes pixel {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter > *,
+  .reveal > span,
+  .bubble-in,
+  .bar-grow,
+  .bar-grow-down,
+  .skeleton {
+    animation: none;
+  }
+  .row-fresh {
+    animation: none;
+    background-color: var(--fresh);
+  }
 }
