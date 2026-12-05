@@ -16,7 +16,7 @@ These are changes outside my files that the submission docs depend on.
 
 4. ~~SAFETY.md overstates the PIN gate for voice notes.~~ SAFETY.md reworded in feat/messaging (section 1). Original note: It says that when a PIN is detected, "no external LLM API is called". For voice notes, `services/ledger.py` sends the audio to CAIMEx first (`extract_audio`) and checks the transcript afterwards. Either reword SAFETY.md ("for voice notes, the transcript is checked before anything is stored") or reorder the pipeline: transcribe, run the local gate, then extract. The README and devpost already use the accurate wording.
 5. **The moderation block reply is English only** (`services/ledger.py`, the `mod.flagged` branch), while every other reply is localized.
-6. **Done: project renamed to Creditledger** in chore/rename-creditledger: package `@creditledger/web`, Postgres defaults, health name, FastAPI title, loggers and docs now say Creditledger. Production sets `POSTGRES_USER`/`POSTGRES_DB` in Coolify, so its database is unchanged.
+6. **Done: project renamed to Creditledger** in chore/rename-creditledger: package `@creditledger/web`, Postgres defaults, health name, FastAPI title, loggers and docs now say Creditledger. Production keeps the database as `bhuku`/`bhuku`: Coolify now sets `POSTGRES_USER` and `POSTGRES_DB` explicitly (they were empty, which briefly took production down on 2026-12-05 when the default changed), and `docker-compose.prod.yml` now refuses to deploy without them.
 
 ## Needed from Agent 1
 
