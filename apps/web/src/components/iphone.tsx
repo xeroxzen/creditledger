@@ -14,7 +14,7 @@ export function IPhone({
   return (
     <section
       className={cn(
-        "relative flex min-h-0 flex-col rounded-[56px] bg-[#1d1d1f] p-[11px]",
+        "ios relative flex min-h-0 flex-col rounded-[56px] bg-[#1d1d1f] p-[11px]",
         "shadow-[inset_0_0_0_1.5px_#48484a,0_0_0_1px_#0c0c0d,0_50px_80px_-40px_rgba(0,0,0,0.5)]",
         className,
       )}
