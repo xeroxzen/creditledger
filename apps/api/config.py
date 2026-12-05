@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     caimex_audio_model: str = "gemini-3.6-flash"
     caimex_fallback_models: str = "gemini-3.5-flash-lite"
     caimex_stt_model: str = "languages-lab-stt-large-1.3"
+    caimex_audio_pipeline: str = "audio_direct"  # "audio_direct" | "stt"
 
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

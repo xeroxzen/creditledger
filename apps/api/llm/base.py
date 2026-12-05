@@ -65,7 +65,15 @@ class LLMProvider(ABC):
         """Extract structured transactions directly from voice note bytes, with STT fallback."""
 
     @abstractmethod
-    async def transcribe(self, audio_bytes: bytes, content_type: str = "audio/ogg") -> str:
+    async def extract_audio_direct(
+        self, audio_bytes: bytes, content_type: str = "audio/ogg"
+    ) -> ExtractionResult:
+        """Extract transactions straight from audio with no STT fallback (eval isolation)."""
+
+    @abstractmethod
+    async def transcribe(
+        self, audio_bytes: bytes, content_type: str = "audio/ogg", model: str | None = None
+    ) -> str:
         """Transcribe voice note audio bytes in memory (never persisted to disk)."""
 
     @abstractmethod
