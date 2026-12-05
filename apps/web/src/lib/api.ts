@@ -67,6 +67,21 @@ export interface ChatMessage {
   created_at: string;
 }
 
+export interface CurrencyTotals {
+  income: string;
+  outflow: string;
+  net: string;
+}
+
+/** One calendar month of a trader's ledger, in Harare time. */
+export interface MonthSummary {
+  month: string;
+  label: string;
+  entry_count: number;
+  active_trading_days: number;
+  totals: { USD: CurrencyTotals; ZiG: CurrencyTotals };
+}
+
 export interface Statement {
   id: string;
   trader_id: string;
@@ -169,8 +184,23 @@ export const api = {
   deleteTransaction: async (txId: string) => {
     await request(`/api/transactions/${txId}`, { method: "DELETE" });
   },
-  createStatement: (traderId: string) =>
-    fetchJson<Statement>(`/api/traders/${traderId}/statements`, { method: "POST" }),
+  /** A statement for the last 30 days, or for one calendar month ("2026-11"). */
+  createStatement: (traderId: string, month?: string) =>
+    fetchJson<Statement>(
+      `/api/traders/${traderId}/statements${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      { method: "POST" },
+    ),
+  listMonths: (traderId: string) => fetchJson<MonthSummary[]>(`/api/traders/${traderId}/months`),
+  /** POST keeps the phone number out of the server's access log. */
+  lookupTrader: (phone: string) =>
+    fetchJson<Trader>("/api/traders/lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    }),
+  ledgerCsvUrl: (traderId: string, month?: string) =>
+    `${API_URL}/api/traders/${traderId}/transactions.csv${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+  monthsCsvUrl: (traderId: string) => `${API_URL}/api/traders/${traderId}/months.csv`,
   sendWebChat: (phone: string, text: string, consentAccepted = true) =>
     fetchJson<WebChatResponse>("/channels/webchat", {
       method: "POST",

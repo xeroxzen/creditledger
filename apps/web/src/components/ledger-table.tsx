@@ -340,7 +340,7 @@ export function LedgerTable({
     <div className={cn("receipt flex min-h-0 flex-col", className)}>
     <div className="sheet min-h-0 flex-1 overflow-hidden">
       {heading && (
-        <div className="px-5 pb-2 pt-5">
+        <div className="px-6 pb-2 pt-5">
           <p className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{heading}</p>
         </div>
       )}
@@ -393,7 +393,7 @@ export function LedgerTable({
       </ul>
 
       {/* Wider screens: a cashbook with money in and money out in their own columns. */}
-      <table className="hidden w-full table-fixed border-collapse text-left sm:table [&_td:first-child]:pl-5 [&_td:last-child]:pr-5">
+      <table className="hidden w-full table-fixed border-collapse text-left sm:table [&_td:first-child]:pl-6 [&_td:last-child]:pr-6">
         <colgroup>
           <col className="w-[84px]" />
           <col />
@@ -489,7 +489,7 @@ export function LedgerTable({
         </tbody>
       </table>
 
-      <div className="flex min-h-[52px] items-center justify-between gap-3 border-t border-line px-5 py-2">
+      <div className="flex min-h-[52px] items-center justify-between gap-3 border-t border-line px-6 py-2">
         <p className="text-[13px] text-ink-3">
           <span className="figure">{transactions.length}</span>{" "}
           {transactions.length === 1 ? "entry" : "entries"}

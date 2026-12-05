@@ -95,8 +95,12 @@ export default function LiveDemoPage() {
     try {
       let traderId = knownId ?? traderIdRef.current;
       if (!traderId) {
-        const traders = await api.listTraders();
-        traderId = traders[0]?.id ?? null;
+        // Ask for the demo trader by number. An older API has no lookup, and a fresh
+        // database has no such trader yet; fall back to the newest one in both cases.
+        traderId = await api
+          .lookupTrader(DEMO_PHONE)
+          .then((t) => t.id)
+          .catch(async () => (await api.listTraders())[0]?.id ?? null);
       }
       if (!traderId) {
         setLedgerState("empty");
