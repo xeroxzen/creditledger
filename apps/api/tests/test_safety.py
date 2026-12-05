@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import Message, Trader, Transaction
-from services.safety import hash_phone
+from services.safety import detect_sensitive_data, hash_phone
 
 
 @pytest.mark.asyncio
@@ -106,3 +106,50 @@ async def test_phone_numbers_stored_hashed_only(
     assert demo_phone not in trader.phone_hash
     assert len(trader.phone_hash) == 64
     assert hash_phone(demo_phone, "salt-a") != hash_phone(demo_phone, "salt-b")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "My EcoCash PIN is 4829",
+        "4829 is my ecocash pin",
+        "pin yangu ndi 4829",
+        "4829 ndiyo pin yangu",
+        "my pin: 48 29",
+        "PIN=4829",
+        "OTP 123456",
+        "card number 4111 1111 1111 1111",
+        "my cvv is 123",
+        "My ID number is 63-123456-A-42",
+    ],
+)
+def test_sensitive_data_is_detected_however_it_is_phrased(text: str) -> None:
+    assert detect_sensitive_data(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "sold tomatoes $12",
+        "ndatengesa madomasi $12",
+        "bought stock $30 from Mbare and paid transport ZiG 150",
+        "sold 1200 safety pins $40",
+        "sold pin badges $3",
+        "sold airtime $5 to 0771234567",
+        "sold bread ZiG 1500",
+        "bought 5000 bags $20",
+    ],
+)
+def test_ordinary_bookkeeping_messages_are_not_blocked(text: str) -> None:
+    assert detect_sensitive_data(text) is None
+
+
+@pytest.mark.asyncio
+async def test_reworded_pin_is_refused_and_never_persisted(
+    client: AsyncClient, db_session: AsyncSession, demo_phone: str
+) -> None:
+    resp = await client.post(
+        "/channels/webchat", json={"phone": demo_phone, "text": "4829 is my ecocash pin"}
+    )
+    assert resp.json()["blocked_for_safety"] is True
+    assert (await db_session.execute(select(Message))).scalars().all() == []
