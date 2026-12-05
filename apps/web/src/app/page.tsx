@@ -61,11 +61,11 @@ export default function LandingPage() {
           <p className="kicker">For market traders, tuckshops and salons</p>
           <h1 className="display mt-5 text-[44px] text-ink sm:text-[64px] lg:text-[80px]">
             <span className="reveal">
-              <span>Talk your business</span>
+              <span>Keep your cashbook</span>
             </span>
             <span className="reveal" style={{ ["--d" as string]: "80ms" }}>
               <span>
-                into a <span className="text-accent">credit history</span>
+                on <span className="text-accent">WhatsApp</span>
               </span>
             </span>
           </h1>
@@ -154,7 +154,7 @@ function HeroPhone() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-[340px]">
       <div className="glow absolute -inset-10" />
-      <div className="relative overflow-hidden rounded-phone bg-chat-wall shadow-[0_0_0_9px_#16140f,0_0_0_10px_rgba(22,20,15,0.25),0_40px_70px_-30px_rgba(22,20,15,0.45)]">
+      <div className="relative overflow-hidden ios rounded-phone bg-chat-wall shadow-[0_0_0_9px_#16140f,0_0_0_10px_rgba(22,20,15,0.25),0_40px_70px_-30px_rgba(22,20,15,0.45)]">
         <div className="flex items-center gap-3 bg-chat-bar px-4 pb-2.5 pt-4">
           <span className="display flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[17px] text-onaccent">
             C

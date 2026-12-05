@@ -377,7 +377,7 @@ export function PhoneChat({
     <section
       aria-label={`${traderName}'s chat with Creditledger`}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-phone bg-chat-wall shadow-[0_0_0_9px_#16140f,0_0_0_10px_rgba(22,20,15,0.25),0_40px_70px_-30px_rgba(22,20,15,0.45)]",
+        "flex min-h-0 flex-col overflow-hidden ios rounded-phone bg-chat-wall shadow-[0_0_0_9px_#16140f,0_0_0_10px_rgba(22,20,15,0.25),0_40px_70px_-30px_rgba(22,20,15,0.45)]",
         className,
       )}
     >
