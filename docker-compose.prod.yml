@@ -1,0 +1,54 @@
+# Production stack for Coolify: API + Postgres. The web app is deployed
+# separately to Cloudflare Pages. See DEPLOY.md.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bhuku}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-bhuku}
+    volumes:
+      - creditledger_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bhuku} -d ${POSTGRES_DB:-bhuku}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-bhuku}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-bhuku}
+      DATABASE_URL_SYNC: postgresql+psycopg://${POSTGRES_USER:-bhuku}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-bhuku}
+      PHONE_HASH_SALT: ${PHONE_HASH_SALT:?set PHONE_HASH_SALT}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL to https://<API_DOMAIN>}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://creditledger.pages.dev,http://localhost:3000}
+      LLM_PROVIDER: ${LLM_PROVIDER:-caimex}
+      CAIMEX_BASE_URL: ${CAIMEX_BASE_URL:-https://api.caimex.ai/v1}
+      CAIMEX_API_KEY: ${CAIMEX_API_KEY:-}
+      CAIMEX_EXTRACT_MODEL: ${CAIMEX_EXTRACT_MODEL:-gemini-3.6-flash}
+      CAIMEX_FALLBACK_MODELS: ${CAIMEX_FALLBACK_MODELS:-gemini-3.5-flash-lite}
+      CAIMEX_AUDIO_MODEL: ${CAIMEX_AUDIO_MODEL:-qwen3-omni-30b-a3b-instruct}
+      CAIMEX_STT_MODEL: ${CAIMEX_STT_MODEL:-gpt-4o-transcribe}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_NUMBER: ${TWILIO_WHATSAPP_NUMBER:-whatsapp:+14155238886}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  creditledger_pgdata:
