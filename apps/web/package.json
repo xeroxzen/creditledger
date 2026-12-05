@@ -9,7 +9,7 @@
     "lint": "eslint . --ignore-pattern out/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "deploy": "next build && pnpm dlx wrangler@3 pages deploy out --project-name creditledger --branch main"
+    "deploy": "next build && pnpm dlx wrangler@3 pages deploy out --project-name creditledger-zw --branch main"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

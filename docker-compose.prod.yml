@@ -26,15 +26,15 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-bhuku}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-bhuku}
       DATABASE_URL_SYNC: postgresql+psycopg://${POSTGRES_USER:-bhuku}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-bhuku}
       PHONE_HASH_SALT: ${PHONE_HASH_SALT:?set PHONE_HASH_SALT}
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL to https://<API_DOMAIN>}
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://creditledger.pages.dev,http://localhost:3000}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL to https://api.creditledger.vectradynamics.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://creditledger-zw.pages.dev,http://localhost:3000}
       LLM_PROVIDER: ${LLM_PROVIDER:-caimex}
       CAIMEX_BASE_URL: ${CAIMEX_BASE_URL:-https://api.caimex.ai/v1}
       CAIMEX_API_KEY: ${CAIMEX_API_KEY:-}
       CAIMEX_EXTRACT_MODEL: ${CAIMEX_EXTRACT_MODEL:-gemini-3.6-flash}
-      CAIMEX_FALLBACK_MODELS: ${CAIMEX_FALLBACK_MODELS:-gemini-3.5-flash-lite}
-      CAIMEX_AUDIO_MODEL: ${CAIMEX_AUDIO_MODEL:-qwen3-omni-30b-a3b-instruct}
-      CAIMEX_STT_MODEL: ${CAIMEX_STT_MODEL:-gpt-4o-transcribe}
+      CAIMEX_FALLBACK_MODELS: ${CAIMEX_FALLBACK_MODELS:-gemini-3.5-flash-lite,qwen3-omni-30b-a3b-instruct}
+      CAIMEX_AUDIO_MODEL: ${CAIMEX_AUDIO_MODEL:-gemini-3.6-flash}
+      CAIMEX_STT_MODEL: ${CAIMEX_STT_MODEL:-languages-lab-stt-large-1.3}
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_WHATSAPP_NUMBER: ${TWILIO_WHATSAPP_NUMBER:-whatsapp:+14155238886}

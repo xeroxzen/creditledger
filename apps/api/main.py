@@ -17,9 +17,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(
-        {*settings.cors_origin_list, "https://creditledger.pages.dev", "http://localhost:3000"}
+        {*settings.cors_origin_list, "https://creditledger-zw.pages.dev", "http://localhost:3000"}
     ),
-    allow_origin_regex=r"https://[a-z0-9-]+\.creditledger\.pages\.dev",
+    allow_origin_regex=r"https://[a-z0-9-]+\.creditledger-zw\.pages\.dev",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
