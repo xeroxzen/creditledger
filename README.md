@@ -117,6 +117,7 @@ That runs fully offline with `LLM_PROVIDER=mock`. To use CAIMEx, set `LLM_PROVID
 | `make test` | Backend `pytest` and frontend `vitest` |
 | `make lint` | `ruff`, `black --check`, `eslint`, `tsc` |
 | `make eval` | Score extraction accuracy on the multilingual eval set |
+| `make check` | Everything CI runs: strict installs, lint, tests, the eval gate, and a web build |
 
 ## Demo script
 
