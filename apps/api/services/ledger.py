@@ -43,7 +43,7 @@ from services.safety import (
     sensitive_data_warning,
 )
 
-logger = logging.getLogger("bhuku.ledger")
+logger = logging.getLogger("creditledger.ledger")
 
 INCOME_TYPES = {"sale", "loan_in"}
 OUTFLOW_TYPES = {"purchase", "expense", "loan_out"}

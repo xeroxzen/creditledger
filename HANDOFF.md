@@ -16,7 +16,7 @@ These are changes outside my files that the submission docs depend on.
 
 4. ~~SAFETY.md overstates the PIN gate for voice notes.~~ SAFETY.md reworded in feat/messaging (section 1). Original note: It says that when a PIN is detected, "no external LLM API is called". For voice notes, `services/ledger.py` sends the audio to CAIMEx first (`extract_audio`) and checks the transcript afterwards. Either reword SAFETY.md ("for voice notes, the transcript is checked before anything is stored") or reorder the pipeline: transcribe, run the local gate, then extract. The README and devpost already use the accurate wording.
 5. **The moderation block reply is English only** (`services/ledger.py`, the `mod.flagged` branch), while every other reply is localized.
-6. **The project is still named Bhuku in places:** the `@bhuku/web` package, Postgres user and database, the `bhuku-api` health name, the FastAPI title. (SAFETY.md renamed in feat/messaging.) The submission docs say Creditledger throughout.
+6. **Done: project renamed to Creditledger** in chore/rename-creditledger: package `@creditledger/web`, Postgres defaults, health name, FastAPI title, loggers and docs now say Creditledger. Production sets `POSTGRES_USER`/`POSTGRES_DB` in Coolify, so its database is unchanged.
 
 ## Needed from Agent 1
 
@@ -29,7 +29,7 @@ Changes needed outside this branch's ownership.
 ## Web agent
 
 - No server-only features found. `/` and `/demo` are both `"use client"` and fetch from `NEXT_PUBLIC_API_URL`; `demo/layout.tsx` only exports static `metadata`, which works with `output: "export"`. Static export builds cleanly. Keep it that way: no route handlers (`app/**/route.ts`), `cookies()`/`headers()`, server actions, middleware, or dynamic routes without `generateStaticParams`.
-- `apps/web/Dockerfile` runs `pnpm --filter @bhuku/web start`. `next start` does not work with `output: "export"`, so the `start` script now serves `out/` with `pnpm dlx serve@14` (fetched at container start). Simpler long-term: make the web Dockerfile copy `apps/web/out` into an nginx/caddy image, or drop the `web` service from `docker-compose.yml` now that Pages hosts the web app.
+- `apps/web/Dockerfile` runs `pnpm --filter @creditledger/web start`. `next start` does not work with `output: "export"`, so the `start` script now serves `out/` with `pnpm dlx serve@14` (fetched at container start). Simpler long-term: make the web Dockerfile copy `apps/web/out` into an nginx/caddy image, or drop the `web` service from `docker-compose.yml` now that Pages hosts the web app.
 
 ## API agent
 

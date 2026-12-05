@@ -45,12 +45,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile || pnpm install
       - name: Lint
-        run: pnpm --filter @bhuku/web lint
+        run: pnpm --filter @creditledger/web lint
       - name: Typecheck
-        run: pnpm --filter @bhuku/web typecheck
+        run: pnpm --filter @creditledger/web typecheck
       - name: Test
-        run: pnpm --filter @bhuku/web test
+        run: pnpm --filter @creditledger/web test
       - name: Build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
-        run: pnpm --filter @bhuku/web build
+        run: pnpm --filter @creditledger/web build

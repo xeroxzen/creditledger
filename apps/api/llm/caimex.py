@@ -20,7 +20,7 @@ from prompts import load_prompt
 from schemas import ExtractionResult
 from services.safety import fence_user_data
 
-logger = logging.getLogger("bhuku.llm.caimex")
+logger = logging.getLogger("creditledger.llm.caimex")
 
 
 def _audio_format_from_mime(content_type: str) -> str:

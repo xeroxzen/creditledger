@@ -44,7 +44,7 @@ from services.safety import (
     sensitive_data_warning,
 )
 
-logger = logging.getLogger("bhuku.flow")
+logger = logging.getLogger("creditledger.flow")
 
 
 async def _find_trader(db: AsyncSession, phone_hash: str) -> Trader | None:

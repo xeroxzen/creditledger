@@ -10,10 +10,14 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
-    database_url: str = "postgresql+asyncpg://bhuku:bhuku_dev_password@localhost:5432/bhuku"
-    database_url_sync: str = "postgresql+psycopg://bhuku:bhuku_dev_password@localhost:5432/bhuku"
+    database_url: str = (
+        "postgresql+asyncpg://creditledger:creditledger_dev_password@localhost:5432/creditledger"
+    )
+    database_url_sync: str = (
+        "postgresql+psycopg://creditledger:creditledger_dev_password@localhost:5432/creditledger"
+    )
 
-    phone_hash_salt: str = "change-me-in-production-bhuku-salt"
+    phone_hash_salt: str = "change-me-in-production-creditledger-salt"
     share_token_ttl_hours: int = 72
     public_base_url: str = "http://localhost:8000"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

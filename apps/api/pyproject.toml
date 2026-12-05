@@ -1,7 +1,7 @@
 [project]
-name = "bhuku-api"
+name = "creditledger-api"
 version = "0.1.0"
-description = "Bhuku (Creditledger) FastAPI backend for informal trader bookkeeping via WhatsApp & WebChat"
+description = "Creditledger FastAPI backend for informal trader bookkeeping via WhatsApp & WebChat"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14.0",

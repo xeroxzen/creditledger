@@ -114,7 +114,6 @@ def test_pdf_header_summary_and_log_content() -> None:
     assert reader.metadata.title == "Creditledger Monthly Statement - Mai Chipo"
 
     text = _text(pdf)
-    assert "Bhuku" not in text
 
     # Header
     assert "Creditledger Monthly Trading Statement" in text

@@ -3,9 +3,9 @@
   "private": true,
   "packageManager": "pnpm@10.0.0",
   "scripts": {
-    "dev:web": "pnpm --filter @bhuku/web dev",
-    "build:web": "pnpm --filter @bhuku/web build",
-    "lint:web": "pnpm --filter @bhuku/web lint",
-    "test:web": "pnpm --filter @bhuku/web test"
+    "dev:web": "pnpm --filter @creditledger/web dev",
+    "build:web": "pnpm --filter @creditledger/web build",
+    "lint:web": "pnpm --filter @creditledger/web lint",
+    "test:web": "pnpm --filter @creditledger/web test"
   }
 }

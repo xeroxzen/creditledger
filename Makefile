@@ -21,12 +21,12 @@ seed:
 
 test:
 	cd apps/api && uv run pytest -v
-	pnpm --filter @bhuku/web test
+	pnpm --filter @creditledger/web test
 
 lint:
 	cd apps/api && uv run ruff check . && uv run black --check .
-	pnpm --filter @bhuku/web lint
-	pnpm --filter @bhuku/web typecheck
+	pnpm --filter @creditledger/web lint
+	pnpm --filter @creditledger/web typecheck
 
 eval:
 	cd apps/api && uv run python -m evals.score
