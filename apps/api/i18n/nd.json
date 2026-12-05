@@ -1,7 +1,7 @@
 {
   "consent_prompt": "Siyakwamukela kuCreditledger! Sikusiza ukubhala ibhuku lebhizimusi lakho ngemilayezo yakho. Asisoze sicele i-PIN kumbe i-ID yakho, njalo ungasula idatha yakho nganoma yisiphi isikhathi ngokubhala 'sula idatha yami'. Phendula ngokuthi 'YEBO' ukuze uqale.",
-  "opted_in": "Siyabonga! Usungenile kuCreditledger ✅. Thumela okuthengisileyo kumbe okusebenzisileyo, isibonelo 'ngithengise itamatisi $12', kumbe ubhale 'usizo'.",
-  "help": "Creditledger Usizo:\n- Thumela okuthengisile/okuthengile: 'ngithengise itamatisi $12'\n- 'buyisela' / 'undo': susa okubhalwe ekugcineni\n- 'lamuhla' / 'today': isifinyezo salamuhla\n- 'iviki' / 'week': isifinyezo seviki lezeluleko\n- 'isitatimende' / 'statement': yakha i-PDF statement yenyanga\n- 'language sn' / 'language nd' / 'language en': guqula ulimi\n- 'sula idatha yami': susa yonke idatha yakho",
+  "opted_in": "Siyabonga! Usungenile kuCreditledger ✅. Thumela okuthengisileyo kumbe okusebenzisileyo, isibonelo 'ngithengise amatamatisi $12', kumbe ubhale 'usizo'.",
+  "help": "Creditledger Usizo:\n- Thumela okuthengisile/okuthengile: 'ngithengise amatamatisi $12'\n- 'buyisela' / 'undo': susa okubhalwe ekugcineni\n- 'lamuhla' / 'today': isifinyezo salamuhla\n- 'iviki' / 'week': isifinyezo seviki lezeluleko\n- 'isitatimende' / 'statement': yakha i-PDF statement yenyanga\n- 'language sn' / 'language nd' / 'language en': guqula ulimi\n- 'sula idatha yami': susa yonke idatha yakho",
   "undo_done": "Kubuyiselwe: {entries} ↩️",
   "undo_nothing": "Akulalutho lokubuyisela.",
   "cashflow_line": "{currency}: okungenileyo {money_in}, okuphumileyo {money_out}, okuseleyo {net}",
@@ -20,7 +20,7 @@
   "rate_limited": "Uthumela imilayezo ngokuphangisa kakhulu. Ngicela ulinde umzuzu owodwa uzame futhi.",
   "processing_error": "Uxolo, kukhona okungahambanga kuhle kithi njalo umlayezo wakho awubhalwanga. Ngicela uwuthumele futhi.",
   "sensitive_warning": "Isixwayiso: Ungalokothi uthumele i-PIN, i-password, kumbe inombolo ye-ID kuCreditledger. Asigcinanga lo mlayezo. Thumela okwebhizimusi kuphela.",
-  "injection_warning": "Ngicela uthumele imilayezo yebhizimusi kuphela (njengokuthi 'ngithengise itamatisi $12').",
+  "injection_warning": "Ngicela uthumele imilayezo yebhizimusi kuphela (njengokuthi 'ngithengise amatamatisi $12').",
   "recorded": "Recorded: {entries} ✅. Phendula 'undo' kumbe 'buyisela' ukulungisa.",
   "clarify_general": "Angizwisisanga kuhle. Uthengisile, uthengile, kumbe ubhadalile, njalo yimalini?",
   "clarify_no_amount": "Ngicela ungitshele ukuthi yimalini (USD kumbe ZiG) lokuthi uthengise kumbe uthengile?",

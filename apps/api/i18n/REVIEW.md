@@ -1,16 +1,16 @@
-# Shona and Ndebele strings for native-speaker review
+# Shona and Ndebele strings: native-speaker review
 
-Every string below was written without a native-speaker check and is marked
-**UNVERIFIED**. Please read each one against the English, fix the wording in
-`sn.json` / `nd.json`, then change its status here to `VERIFIED by <name>`.
+Every Shona and Ndebele string below was checked by a native speaker on
+2026-12-05 and is marked **VERIFIED**. After changing a string in `sn.json` /
+`nd.json`, set `STATUS` in `build_review.py` back to `UNVERIFIED` until the new
+wording has been checked.
 
 Placeholders in `{braces}` are filled in by the code and must stay unchanged.
 Product words traders are taught everywhere (`undo`, `statement`, `PIN`) are
 kept in English on purpose.
 
 Regenerate this file after editing the catalogs:
-`cd apps/api && uv run python -m i18n.build_review` (it resets every status to
-UNVERIFIED, so copy any VERIFIED marks across).
+`cd apps/api && uv run python -m i18n.build_review`
 
 ## `consent_prompt`
 
@@ -18,11 +18,11 @@ English:
 
 > Welcome to Creditledger! We turn your daily sales & expense messages into a clear business ledger and monthly statement you control. We NEVER ask for PINs or IDs, and you can erase everything anytime by replying 'delete my data'. Reply 'YES' (or 'EHE' / 'YEBO') to opt in.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Mauya kuCreditledger! Tinokubatsira kunyora bhuku rebhizimusi rako kubva kumameseji ako. Hatimbofa takakumbira PIN kana ID yako, uye unogona kudzima data rako chero nguva nekunyora 'dzima data rangu'. Pindura 'EHE' kuti utange.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Siyakwamukela kuCreditledger! Sikusiza ukubhala ibhuku lebhizimusi lakho ngemilayezo yakho. Asisoze sicele i-PIN kumbe i-ID yakho, njalo ungasula idatha yakho nganoma yisiphi isikhathi ngokubhala 'sula idatha yami'. Phendula ngokuthi 'YEBO' ukuze uqale.
 
@@ -32,13 +32,13 @@ English:
 
 > Thank you! You are opted in to Creditledger ✅. Send your first sale or expense, e.g. 'sold tomatoes $12', or type 'help'.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Tatenda! Wapinda muCreditledger ✅. Tumira chawatengesa kana chawashandisa, semuenzaniso 'ndatengesa madomasi $12', kana nyora 'rubatsiro'.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
-> Siyabonga! Usungenile kuCreditledger ✅. Thumela okuthengisileyo kumbe okusebenzisileyo, isibonelo 'ngithengise itamatisi $12', kumbe ubhale 'usizo'.
+> Siyabonga! Usungenile kuCreditledger ✅. Thumela okuthengisileyo kumbe okusebenzisileyo, isibonelo 'ngithengise amatamatisi $12', kumbe ubhale 'usizo'.
 
 ## `help`
 
@@ -53,7 +53,7 @@ English:
 > - 'language sn' / 'language nd' / 'language en': change reply language
 > - 'delete my data' (dzima data rangu / sula idatha yami): permanently delete your data
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Creditledger Rubatsiro:
 > - Tumira kutengesa/kutenga: 'ndatengesa madomasi $12'
@@ -64,10 +64,10 @@ Shona (`sn`) - **UNVERIFIED**
 > - 'language sn' / 'language nd' / 'language en': chinja mutauro
 > - 'dzima data rangu': bvisa data rako rese
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Creditledger Usizo:
-> - Thumela okuthengisile/okuthengile: 'ngithengise itamatisi $12'
+> - Thumela okuthengisile/okuthengile: 'ngithengise amatamatisi $12'
 > - 'buyisela' / 'undo': susa okubhalwe ekugcineni
 > - 'lamuhla' / 'today': isifinyezo salamuhla
 > - 'iviki' / 'week': isifinyezo seviki lezeluleko
@@ -81,11 +81,11 @@ English:
 
 > Undone: {entries} ↩️
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Zvadzoswa: {entries} ↩️
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Kubuyiselwe: {entries} ↩️
 
@@ -95,11 +95,11 @@ English:
 
 > No recent transaction found to undo.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Hapana chekudzosa.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Akulalutho lokubuyisela.
 
@@ -109,11 +109,11 @@ English:
 
 > {currency}: in {money_in}, out {money_out}, net {net}
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > {currency}: yapinda {money_in}, yabuda {money_out}, yasara {net}
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > {currency}: okungenileyo {money_in}, okuphumileyo {money_out}, okuseleyo {net}
 
@@ -123,11 +123,11 @@ English:
 
 > Nothing recorded today yet.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Hapana chawanyora nhasi.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Akulalutho olubhalileyo lamuhla.
 
@@ -137,11 +137,11 @@ English:
 
 > Today ({count} entries)
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Nhasi (zvinyorwa {count})
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Lamuhla (okubhaliweyo {count})
 
@@ -151,11 +151,11 @@ English:
 
 > Weekly Insights:
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Pfupiso yevhiki:
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Isifinyezo seviki:
 
@@ -165,11 +165,11 @@ English:
 
 > Monthly statement ready ✅
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Gwaro remwedzi ragadzirwa ✅
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Isitatimende senyanga sesilungile ✅
 
@@ -179,11 +179,11 @@ English:
 
 > Active trading days: {days}
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Mazuva ekushanda: {days}
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Insuku zokusebenza: {days}
 
@@ -193,11 +193,11 @@ English:
 
 > Lender PDF link (expires in {hours} hours): {link}
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Link yePDF yemukweretesi (inopera mushure memaawa {hours}): {link}
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > I-link ye-PDF yomboleki (iphela ngemva kwamahora angu-{hours}): {link}
 
@@ -207,11 +207,11 @@ English:
 
 > Creditledger will never ask for your PIN.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Creditledger haimbofi yakakumbira PIN yako.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Creditledger ayisoze icele i-PIN yakho.
 
@@ -221,11 +221,11 @@ English:
 
 > This will permanently delete all your Creditledger messages, ledger entries and statements. Reply 'YES' within 5 minutes to confirm. Anything else cancels.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Izvi zvichadzima zvachose mameseji ako ese, zvinyorwa zvako nemagwaro ako eCreditledger. Pindura 'EHE' mukati memaminitsi 5 kuti usimbise. Chimwe chinhu chipi zvacho chinomisa.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Lokhu kuzasula ngokupheleleyo yonke imilayezo yakho, okubhaliweyo lezitatimende zakho zeCreditledger. Phendula ngokuthi 'YEBO' phakathi kwemizuzu emihlanu ukuze uqinisekise. Okunye nje kuyakumisa.
 
@@ -235,11 +235,11 @@ English:
 
 > Delete cancelled. Your data has not been touched.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Kudzima kwamiswa. Data rako harina kubatwa.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Ukusula kumisiwe. Idatha yakho ayithintwanga.
 
@@ -249,11 +249,11 @@ English:
 
 > All your Creditledger messages, ledger entries, and statements have been permanently deleted. ✅
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Mameseji ako ese, zvinyorwa zvako nemagwaro ako zveCreditledger zvadzimwa zvachose. ✅
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Yonke imilayezo yakho, okubhaliweyo lezitatimende zakho zeCreditledger sekusuliwe ngokupheleleyo. ✅
 
@@ -263,11 +263,11 @@ English:
 
 > Language set to English.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Mutauro wachinjwa kuva ChiShona.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Ulimi seluguqulelwe esiNdebeleni.
 
@@ -277,11 +277,11 @@ English:
 
 > Send 'language en' for English, 'language sn' for Shona or 'language nd' for Ndebele.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Tumira 'language sn' kuti uwane ChiShona, 'language nd' kuti uwane isiNdebele, kana 'language en' kuti uwane Chirungu.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Thumela 'language nd' ukuze uthole isiNdebele, 'language sn' ukuze uthole isiShona, kumbe 'language en' ukuze uthole isiNgisi.
 
@@ -291,11 +291,11 @@ English:
 
 > You are sending messages too fast. Please wait a minute and try again.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Uri kutumira mameseji nekukurumidza zvakanyanya. Ndapota mira kweminiti imwe wozoedza zvakare.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Uthumela imilayezo ngokuphangisa kakhulu. Ngicela ulinde umzuzu owodwa uzame futhi.
 
@@ -305,11 +305,11 @@ English:
 
 > Sorry, something went wrong on our side and your message was not recorded. Please send it again.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Ndine urombo, pane chakanganisika kwatiri uye meseji yako haina kunyorwa. Ndapota itumirezve.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Uxolo, kukhona okungahambanga kuhle kithi njalo umlayezo wakho awubhalwanga. Ngicela uwuthumele futhi.
 
@@ -319,11 +319,11 @@ English:
 
 > Safety warning: Never share PINs, passwords, or National ID numbers with Creditledger. This message was NOT saved. Please send only your business transactions.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Chenjedzo: Usambotumira PIN, password, kana nhamba yeChitupa (ID) paCreditledger. Hatina kuchengeta meseji iyi. Tumira mari dzebhizimusi chete.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Isixwayiso: Ungalokothi uthumele i-PIN, i-password, kumbe inombolo ye-ID kuCreditledger. Asigcinanga lo mlayezo. Thumela okwebhizimusi kuphela.
 
@@ -333,13 +333,13 @@ English:
 
 > Please send only business transactions or commands like 'today', 'week', 'statement', or 'help'.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Ndapota tumira meseji dzebhizimusi chete (sekuti 'ndatengesa madomasi $12').
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
-> Ngicela uthumele imilayezo yebhizimusi kuphela (njengokuthi 'ngithengise itamatisi $12').
+> Ngicela uthumele imilayezo yebhizimusi kuphela (njengokuthi 'ngithengise amatamatisi $12').
 
 ## `recorded`
 
@@ -347,11 +347,11 @@ English:
 
 > Recorded: {entries} ✅. Reply 'undo' to fix
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Recorded: {entries} ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Recorded: {entries} ✅. Phendula 'undo' kumbe 'buyisela' ukulungisa.
 
@@ -361,11 +361,11 @@ English:
 
 > I wasn't completely sure about that entry. Was it a sale, a purchase or an expense, and for what item and amount?
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Handina kunyatsonzwisisa. Wakutengesa, kutenga, kana kubhadhara, uye imarii?
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Angizwisisanga kuhle. Uthengisile, uthengile, kumbe ubhadalile, njalo yimalini?
 
@@ -375,11 +375,11 @@ English:
 
 > Could you share the amount (USD or ZiG) and whether it was a sale, purchase, or expense?
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Ndapota ndiudzewo kuti imarii (USD kana ZiG) uye chii chaitika?
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Ngicela ungitshele ukuthi yimalini (USD kumbe ZiG) lokuthi uthengise kumbe uthengile?
 
@@ -389,10 +389,10 @@ English:
 
 > Safety notice: This message was flagged by our moderation check and was not recorded. Please send only business bookkeeping entries.
 
-Shona (`sn`) - **UNVERIFIED**
+Shona (`sn`) - **VERIFIED**
 
 > Chenjedzo: Meseji iyi yakamiswa nekuongorora kwedu kwekuchengetedza uye haina kunyorwa. Ndapota tumira zvinyorwa zvebhizimusi chete.
 
-Ndebele (`nd`) - **UNVERIFIED**
+Ndebele (`nd`) - **VERIFIED**
 
 > Isaziso: Lo mlayezo umisiwe ngokuhlolwa kwethu kokuphepha njalo awubhalwanga. Ngicela uthumele okwebhizimusi kuphela.
