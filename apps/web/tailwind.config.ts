@@ -6,7 +6,10 @@ const config: Config = {
     extend: {
       colors: {
         canvas: "var(--canvas)",
-        surface: "var(--surface)",
+        surface: { DEFAULT: "var(--surface)", 2: "var(--surface-2)" },
+        paper: "var(--paper)",
+        neg: "var(--neg)",
+        onaccent: "var(--on-accent)",
         ink: {
           DEFAULT: "var(--ink)",
           2: "var(--ink-2)",
@@ -26,21 +29,24 @@ const config: Config = {
         chat: {
           wall: "var(--chat-wall)",
           mine: "var(--chat-mine)",
+          theirs: "var(--chat-theirs)",
+          bar: "var(--chat-bar)",
+          send: "var(--chat-send)",
         },
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
       borderRadius: {
         chip: "4px",
-        control: "8px",
-        card: "12px",
-        phone: "28px",
+        control: "7px",
+        card: "14px",
+        phone: "38px",
       },
       boxShadow: {
-        float: "0 1px 2px rgba(28, 38, 33, 0.06), 0 12px 32px -8px rgba(28, 38, 33, 0.18)",
+        float: "0 24px 60px -24px rgba(22, 20, 15, 0.35)",
       },
     },
   },

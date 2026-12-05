@@ -151,11 +151,13 @@ export default function LiveDemoPage() {
         }
       }
       if (cancelled) return;
-      setBubbles((current) => [
-        ...earlier,
-        ...(earlier.length ? [] : [{ ...WELCOME, time: new Date() }]),
-        ...current,
-      ]);
+      setBubbles((current) => {
+        // History may arrive twice (a remount, or a hot reload); never show a message twice.
+        const seen = new Set(current.map((b) => b.id));
+        const older = earlier.filter((b) => !seen.has(b.id));
+        const needsWelcome = !older.length && !current.some((b) => b.id === WELCOME.id);
+        return [...older, ...(needsWelcome ? [{ ...WELCOME, time: new Date() }] : []), ...current];
+      });
     })();
     return () => {
       cancelled = true;
@@ -250,11 +252,21 @@ export default function LiveDemoPage() {
 
   return (
     <div className="enter">
-      <header className="max-w-[78ch]">
-        <h1 className="font-serif text-[26px] leading-8 tracking-[-0.02em] text-ink sm:text-[30px] sm:leading-9">
-          Live demo
-        </h1>
-        <p className="mt-2 text-ink-2">
+      <header className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+        <div>
+          <p className="kicker">{provider === "mock" ? "Live demo, running offline" : "Live demo"}</p>
+          <h1 className="display mt-4 text-[40px] text-ink sm:text-[56px]">
+            <span className="reveal">
+              <span>Every message she sends</span>
+            </span>
+            <span className="reveal" style={{ ["--d" as string]: "80ms" }}>
+              <span>
+                becomes a <span className="text-accent">ledger entry</span>
+              </span>
+            </span>
+          </h1>
+        </div>
+        <p className="max-w-[56ch] text-[15px] leading-6 text-ink-2">
           The phone is {TRADER_NAME}&rsquo;s chat with Creditledger. Each message goes through the
           same steps as a real WhatsApp message, and her ledger beside it updates when the reply
           arrives.
@@ -263,10 +275,10 @@ export default function LiveDemoPage() {
         </p>
       </header>
 
-      <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[212px_minmax(0,372px)_minmax(0,1fr)] lg:items-start">
+      <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[224px_minmax(0,372px)_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Demo script" className="min-w-0">
-          <h2 className="text-[15px] font-medium text-ink">Demo script</h2>
-          <p className="label mt-1">Each step sends the message for you</p>
+          <h2 className="mono-label">Demo script</h2>
+          <p className="mt-1 text-[13px] text-ink-2">Each step sends the message for you</p>
           <ol className="mt-3 flex flex-wrap gap-2 lg:-mx-2 lg:flex-col lg:gap-0">
             {SCRIPT.map((step, index) => (
               <ScriptButton
@@ -279,7 +291,7 @@ export default function LiveDemoPage() {
               />
             ))}
           </ol>
-          <h3 className="label mt-4 lg:mt-5">More to try</h3>
+          <h3 className="mono-label mt-5 lg:mt-6">More to try</h3>
           <ul className="mt-2 flex flex-wrap gap-2 lg:-mx-2 lg:flex-col lg:gap-0">
             {EXTRAS.map((step) => (
               <ScriptButton
@@ -294,7 +306,7 @@ export default function LiveDemoPage() {
         </nav>
 
         <PhoneChat
-          className="h-[min(640px,78dvh)] w-full max-w-[420px] justify-self-center lg:h-[max(520px,calc(100dvh-230px))] lg:max-w-none"
+          className="h-[min(640px,78dvh)] w-full max-w-[420px] justify-self-center lg:h-[max(540px,calc(100dvh-350px))] lg:max-w-none"
           traderName={TRADER_NAME}
           bubbles={bubbles}
           waiting={waiting}
@@ -305,14 +317,14 @@ export default function LiveDemoPage() {
 
         <section
           aria-labelledby="live-ledger-title"
-          className="flex min-w-0 flex-col lg:h-[max(520px,calc(100dvh-230px))]"
+          className="flex min-w-0 flex-col lg:h-[max(540px,calc(100dvh-350px))]"
         >
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div className="min-w-0">
-              <h2 id="live-ledger-title" className="text-[15px] font-medium text-ink">
+              <h2 id="live-ledger-title" className="mono-label">
                 {TRADER_NAME}&rsquo;s ledger
               </h2>
-              <p className="label mt-1" aria-live="polite">
+              <p className="mt-1 text-[13px] text-ink-2" aria-live="polite">
                 {outcome ? `Last message: ${outcome}` : "Last 30 days, updated after every message"}
               </p>
             </div>
@@ -377,11 +389,12 @@ export default function LiveDemoPage() {
 
           {ledgerState === "ready" && summary && (
             <>
-              <div className="mt-3 border-t border-line-strong pt-4">
+              <div className="hero mt-4 rounded-[16px] px-5 py-5">
                 <MoneySummary summary={summary} compact />
               </div>
               <LedgerTable
-                className="mt-5 min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
+                className="mt-5 min-h-0 lg:flex-1"
+                heading={`${TRADER_NAME}'s market stall`}
                 transactions={transactions}
                 highlightIds={freshIds}
                 pageSize={20}
@@ -420,8 +433,8 @@ function ScriptButton({
       >
         <span
           className={cn(
-            "figure flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-[12px]",
-            done ? "text-accent" : marker ? "bg-wash text-ink-2 lg:bg-line" : "text-ink-3",
+            "figure flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] text-[12px]",
+            done ? "bg-accent text-onaccent" : marker ? "bg-ink text-canvas" : "text-ink-3",
           )}
         >
           {done ? (

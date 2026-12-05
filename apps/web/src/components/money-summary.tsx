@@ -5,9 +5,9 @@ import type { DashboardSummary } from "@/lib/api";
 import { cn, formatMoney, type Currency } from "@/lib/utils";
 
 /** Counts from the old value to the new one so a change on a live screen is seen. */
-function useTween(value: number, durationMs = 450): number {
-  const [shown, setShown] = useState(value);
-  const shownRef = useRef(value);
+function useTween(value: number, durationMs = 900): number {
+  const [shown, setShown] = useState(0);
+  const shownRef = useRef(0);
 
   useEffect(() => {
     const from = shownRef.current;
@@ -22,7 +22,7 @@ function useTween(value: number, durationMs = 450): number {
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const eased = 1 - Math.pow(1 - t, 4);
       const next = t === 1 ? value : from + (value - from) * eased;
       shownRef.current = next;
       setShown(next);
@@ -73,24 +73,30 @@ function CurrencyBlock({
 }) {
   return (
     <div className="min-w-0">
-      <p className="label">{name}, net</p>
+      <p className="mono-label">{name}, net</p>
       <p
         className={cn(
-          "mt-1",
-          compact ? "text-[24px] leading-8" : "text-[28px] leading-9 sm:text-[34px] sm:leading-10",
-          net < 0 ? "text-out" : "text-ink",
+          "mt-2 text-ink",
+          compact
+            ? "text-[30px] leading-[1] sm:text-[34px]"
+            : "text-[40px] leading-[0.95] sm:text-[56px] xl:text-[68px]",
         )}
       >
         <Money value={net} currency={currency} lead />
       </p>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px] leading-5">
-        <dt className="text-ink-2">Money in</dt>
-        <dd className="text-right text-ink sm:text-left">
+      <dl
+        className={cn(
+          "grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px] leading-5",
+          compact ? "mt-3" : "mt-5",
+        )}
+      >
+        <dt className="text-ink-3">Money in</dt>
+        <dd className="text-ink">
           <Money value={moneyIn} currency={currency} />
         </dd>
-        <dt className="text-ink-2">Money out</dt>
-        <dd className="text-right text-out sm:text-left">
-          <Money value={moneyOut} currency={currency} />
+        <dt className="text-ink-3">Money out</dt>
+        <dd className="text-neg">
+          <Money value={-moneyOut} currency={currency} />
         </dd>
       </dl>
     </div>

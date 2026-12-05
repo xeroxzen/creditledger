@@ -28,7 +28,7 @@ function VoiceNote({ transcript }: { transcript?: string }) {
   return (
     <div>
       <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-chat-send text-white">
           <Mic className="h-4 w-4" strokeWidth={2} />
         </span>
         <span className="flex h-6 items-center gap-[2px]" aria-hidden="true">
@@ -57,8 +57,8 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
     <li className={cn("bubble-in flex", mine ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[84%] rounded-[14px] px-3 pb-1.5 pt-2 text-[14.5px] leading-[20px] text-ink shadow-[0_1px_0.5px_rgba(28,38,33,0.13)]",
-          mine ? "rounded-tr-[4px] bg-chat-mine" : "rounded-tl-[4px] bg-surface",
+          "max-w-[84%] rounded-[14px] px-3 pb-1.5 pt-2 text-[14.5px] leading-[20px] text-ink shadow-[0_1px_0.5px_rgba(22,20,15,0.13)]",
+          mine ? "rounded-tr-[4px] bg-chat-mine" : "rounded-tl-[4px] bg-chat-theirs",
         )}
       >
         {bubble.blocked && (
@@ -109,7 +109,7 @@ function Bubble({ bubble, onRetry }: { bubble: ChatBubble; onRetry: (b: ChatBubb
                 ) : bubble.earlier ? (
                   <Check className="h-3.5 w-3.5" strokeWidth={2} aria-label="Sent" />
                 ) : (
-                  <CheckCheck className="h-3.5 w-3.5 text-accent" strokeWidth={2} aria-label="Read" />
+                  <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" strokeWidth={2} aria-label="Read" />
                 ))}
             </>
           )}
@@ -153,20 +153,20 @@ export function PhoneChat({
     <section
       aria-label={`${traderName}'s chat with Creditledger`}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-phone border-[6px] border-ink bg-chat-wall",
+        "flex min-h-0 flex-col overflow-hidden rounded-phone bg-chat-wall shadow-[0_0_0_9px_#16140f,0_0_0_10px_rgba(22,20,15,0.25),0_40px_70px_-30px_rgba(22,20,15,0.45)]",
         className,
       )}
     >
-      <header className="flex items-center gap-3 bg-accent-strong px-4 py-2.5 text-white">
+      <header className="flex items-center gap-3 bg-chat-bar px-4 pb-2.5 pt-4 text-ink">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 font-serif text-[18px] leading-none"
+          className="display flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-[17px] text-onaccent"
         >
           C
         </span>
         <div className="min-w-0">
           <p className="truncate text-[15px] font-medium leading-5">Creditledger</p>
-          <p className="truncate text-[12px] leading-4 text-white/75">
+          <p className="truncate text-[12px] leading-4 text-ink-2">
             {waiting ? "typing" : `Chat on ${traderName}'s phone`}
           </p>
         </div>
@@ -176,7 +176,7 @@ export function PhoneChat({
         <ul className="flex flex-col gap-1.5" aria-live="polite">
           {bubbles[0]?.earlier && (
             <li className="mb-1.5 flex justify-center" aria-hidden="true">
-              <span className="rounded-[7px] bg-surface/90 px-2.5 py-1 text-[11.5px] leading-4 text-ink-2 shadow-[0_1px_0.5px_rgba(28,38,33,0.1)]">
+              <span className="rounded-[7px] bg-chat-bar px-2.5 py-1 text-[11.5px] leading-4 text-ink-2">
                 Earlier
               </span>
             </li>
@@ -185,7 +185,7 @@ export function PhoneChat({
             <Fragment key={bubble.id}>
               {index === firstRecent && (
                 <li className="my-1.5 flex justify-center" aria-hidden="true">
-                  <span className="rounded-[7px] bg-surface/90 px-2.5 py-1 text-[11.5px] leading-4 text-ink-2 shadow-[0_1px_0.5px_rgba(28,38,33,0.1)]">
+                  <span className="rounded-[7px] bg-chat-bar px-2.5 py-1 text-[11.5px] leading-4 text-ink-2">
                     {firstRecent > 0 ? "Now" : "Today"}
                   </span>
                 </li>
@@ -198,7 +198,7 @@ export function PhoneChat({
               <span
                 role="status"
                 aria-label="Creditledger is typing"
-                className="flex items-center gap-1 rounded-[14px] rounded-tl-[4px] bg-surface px-3.5 py-3 shadow-[0_1px_0.5px_rgba(28,38,33,0.13)]"
+                className="flex items-center gap-1 rounded-[14px] rounded-tl-[4px] bg-chat-theirs px-3.5 py-3"
               >
                 {[0, 1, 2].map((i) => (
                   <span
@@ -214,7 +214,7 @@ export function PhoneChat({
       </div>
 
       <form
-        className="flex items-center gap-2 bg-chat-wall px-2.5 pb-2.5 pt-1.5"
+        className="flex items-center gap-2 bg-chat-wall px-3 pb-4 pt-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!hasText || waiting) return;
@@ -232,14 +232,14 @@ export function PhoneChat({
           placeholder="Message"
           autoComplete="off"
           enterKeyHint="send"
-          className="h-11 min-w-0 flex-1 rounded-full bg-surface px-4 text-base text-ink placeholder:text-ink-3 sm:text-[15px]"
+          className="h-11 min-w-0 flex-1 rounded-full bg-chat-bar px-4 text-base text-ink placeholder:text-ink-3 sm:text-[15px]"
         />
         {hasText ? (
           <button
             type="submit"
             disabled={waiting}
             aria-label="Send message"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 active:scale-[0.97] disabled:opacity-60"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chat-send text-white transition-transform duration-150 active:scale-[0.97] disabled:opacity-60"
           >
             <ArrowUp className="h-5 w-5" strokeWidth={2} />
           </button>
@@ -250,7 +250,7 @@ export function PhoneChat({
             onClick={onSendVoice}
             aria-label="Send a sample voice note in Shona"
             title="Send a sample voice note in Shona"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 active:scale-[0.97] disabled:opacity-60"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chat-send text-white transition-transform duration-150 active:scale-[0.97] disabled:opacity-60"
           >
             <Mic className="h-5 w-5" strokeWidth={2} />
           </button>

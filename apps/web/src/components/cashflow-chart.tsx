@@ -46,7 +46,7 @@ export function CashflowChart({
         <span className="figure text-[12px] leading-5 text-ink-2" aria-live="off">
           <span className="text-ink-3">{readout.label}</span>
           <span className="ml-2.5 text-ink">in {formatMoney(readout.moneyIn, currency)}</span>
-          <span className="ml-2.5 text-out">out {formatMoney(readout.moneyOut, currency)}</span>
+          <span className="ml-2.5 text-neg">out {formatMoney(-readout.moneyOut, currency)}</span>
         </span>
       </figcaption>
 
@@ -58,18 +58,19 @@ export function CashflowChart({
         <div className="mt-3" aria-hidden="true" onPointerLeave={() => setActiveKey(null)}>
           <div className="relative">
             {maxIn > 0 && (
-              <span className="figure absolute left-0 top-0 -translate-y-1/2 bg-canvas pr-1.5 text-[11px] leading-none text-ink-3">
+              <span className="figure absolute left-0 top-0 -translate-y-1/2 bg-surface pr-1.5 text-[11px] leading-none text-ink-3">
                 {formatMoneyShort(maxIn, currency)}
               </span>
             )}
             {maxOut > 0 && (
-              <span className="figure absolute bottom-0 left-0 translate-y-1/2 bg-canvas pr-1.5 text-[11px] leading-none text-ink-3">
+              <span className="figure absolute bottom-0 left-0 translate-y-1/2 bg-surface pr-1.5 text-[11px] leading-none text-ink-3">
                 {formatMoneyShort(maxOut, currency)}
               </span>
             )}
             <div className="border-y border-line">
               <div className="grid grid-cols-[repeat(14,minmax(0,1fr))] pl-12 sm:pl-14">
-                {points.map((p) => {
+                {points.map((p, index) => {
+                  const isLast = index === points.length - 1;
                   const isActive = p.key === activeKey;
                   const dimmed = activeKey !== null && !isActive;
                   return (
@@ -89,14 +90,23 @@ export function CashflowChart({
                         style={{ height: upHeight }}
                       >
                         <span
-                          className="w-[46%] max-w-[14px] rounded-t-[2px] bg-accent"
-                          style={{ height: Math.round(p.moneyIn * scale) }}
+                          className={cn(
+                            "bar-grow w-[54%] max-w-[18px] rounded-t-[2px]",
+                            isLast ? "bg-accent" : "bg-ink",
+                          )}
+                          style={{
+                            height: Math.round(p.moneyIn * scale),
+                            ["--d" as string]: `${index * 28}ms`,
+                          }}
                         />
                       </span>
                       <span className="flex w-full justify-center" style={{ height: downHeight }}>
                         <span
-                          className="w-[46%] max-w-[14px] rounded-b-[2px] bg-out-soft"
-                          style={{ height: Math.round(p.moneyOut * scale) }}
+                          className="bar-grow-down w-[54%] max-w-[18px] rounded-b-[2px] bg-out-soft"
+                          style={{
+                            height: Math.round(p.moneyOut * scale),
+                            ["--d" as string]: `${index * 28 + 120}ms`,
+                          }}
                         />
                       </span>
                     </button>

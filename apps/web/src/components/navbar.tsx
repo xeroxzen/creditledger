@@ -13,16 +13,14 @@ export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-line bg-canvas">
-      <div className="mx-auto flex h-14 w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 bg-canvas/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5 rounded-control">
-          <LedgerMark />
-          <span className="font-serif text-[19px] leading-none tracking-[-0.01em] text-ink">
-            Creditledger
-          </span>
+          <ReceiptMark />
+          <span className="display text-[20px] text-ink">Creditledger</span>
         </Link>
 
-        <nav aria-label="Main" className="flex items-center gap-0.5 rounded-[10px] bg-wash p-[3px]">
+        <nav aria-label="Main" className="flex items-center gap-1">
           {LINKS.map((link) => {
             const active = pathname === link.href;
             return (
@@ -31,10 +29,8 @@ export function Navbar() {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center rounded-[7px] px-3 text-sm transition-colors duration-150 sm:h-8",
-                  active
-                    ? "bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--line),0_1px_1px_rgba(28,38,33,0.05)]"
-                    : "text-ink-2 hover:text-ink",
+                  "flex h-11 items-center rounded-control px-3.5 text-sm transition-colors duration-150 sm:h-9",
+                  active ? "bg-wash text-ink" : "text-ink-2 hover:text-ink",
                 )}
               >
                 {link.label}
@@ -47,15 +43,16 @@ export function Navbar() {
   );
 }
 
-/* A ruled page with one entry line in each ink. Drawn here, not a brand asset. */
-function LedgerMark() {
+/* A till receipt with a torn lower edge, on a marigold tile. Drawn here, not a brand asset. */
+function ReceiptMark() {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <rect x="1" y="1" width="20" height="20" rx="5" fill="var(--ink)" />
-      <path d="M8 5v12" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
-      <path d="M10.5 8h6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M10.5 11h4" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M10.5 14h5" stroke="#e58a76" strokeWidth="1.5" strokeLinecap="round" />
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+      <rect width="26" height="26" rx="6" fill="var(--accent)" />
+      <path
+        d="M8 6h10v13.5l-1.67-1.4-1.66 1.4-1.67-1.4-1.67 1.4-1.66-1.4L8 19.5V6Z"
+        fill="var(--on-accent)"
+      />
+      <path d="M10.5 9.5h5M10.5 12.5h5M10.5 15.5h3" stroke="var(--accent)" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
