@@ -431,8 +431,12 @@ async def _process_incoming_message_inner(
 
     # 9. Persist high-confidence transactions linked to the source message.
     saved_txs: list[Transaction] = []
+    # Stamp created_at here rather than leaving it to the database default, so "undo" can
+    # always tell which message came last even when two arrive within the same second.
+    recorded_at = datetime.now(UTC)
     for item in extraction.transactions:
         tx = Transaction(
+            created_at=recorded_at,
             trader_id=trader.id,
             source_message_id=inbound_msg.id,
             tx_type=item.type,
