@@ -20,7 +20,7 @@ We don't ask them to trust it blindly. The statement is honestly labelled "Self-
 
 ### 4. What does it cost per trader on CAIMEx?
 
-[UPDATE from apps/api/evals/RESULTS.md: measured average tokens and cost per message, multiplied by an assumed messages per trader per month.] Cost is kept low by design. Commands like `undo`, `today`, and `statement` skip extraction and only pass through moderation. Typed messages with a PIN are blocked before any CAIMEx call. Extraction uses a flash-class model with a short versioned prompt, and voice notes go to the audio model in one call instead of two.
+About $0.003 per logged message on `gemini-3.6-flash` at CAIMEx list prices: 1,376 prompt and 518 completion tokens on average, measured over our 30-case eval. At an assumed 130 messages a month, about five a trading day, that is roughly $0.39 per trader per month. Cost is kept low by design. Commands like `undo`, `today`, and `statement` skip extraction and only pass through moderation. Typed messages with a PIN are blocked before any CAIMEx call. Extraction uses a flash-class model with a short versioned prompt, and voice notes go to the audio model in one call instead of two.
 
 ### 5. What is the path to EcoCash integration?
 

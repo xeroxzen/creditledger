@@ -99,7 +99,7 @@ statement
 **Screen:** Terminal running `make eval`, ending on the score line. Then the architecture diagram from the README, then the end card.
 
 **Voice-over:**
-> "Every prompt change is scored against a multilingual eval set, [UPDATE: accuracy from RESULTS.md] on real CAIMEx models. Creditledger: bookkeeping in the app traders already use, and a first step to credit."
+> "Every prompt change is scored against a multilingual eval set, 93 percent of 30 cases correct on real CAIMEx models. Creditledger: bookkeeping in the app traders already use, and a first step to credit."
 
 **End card:** `creditledger-zw.pages.dev` · github.com/xeroxzen/creditledger
 
