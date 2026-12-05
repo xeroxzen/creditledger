@@ -21,7 +21,21 @@ from llm.mock import detect_language
 from models import Message, Statement, Trader, Transaction
 from prompts import load_prompt
 from schemas import ExtractionResult, WeeklyInsightsResult
-from services.commands import consent_prompt, help_message, parse_command
+from services.commands import (
+    consent_prompt,
+    deleted_message,
+    format_money,
+    help_message,
+    message_language,
+    nothing_to_undo_message,
+    opted_in_message,
+    parse_command,
+    statement_message,
+    today_message,
+    undo_message,
+    weekly_header,
+)
+from services.links import share_url
 from services.safety import (
     detect_prompt_injection,
     detect_sensitive_data,
@@ -58,16 +72,33 @@ class OutgoingReply:
     needs_clarification: bool = False
 
 
-def _format_money(amount: Decimal | float, currency: str) -> str:
-    val = float(amount)
-    if currency == "ZiG":
-        return f"ZiG {val:,.2f}"
-    return f"${val:,.2f}"
+def _describe(tx: Transaction) -> str:
+    return f"{tx.tx_type}, {tx.item}, {format_money(tx.amount, tx.currency)}"
+
+
+def _totals_by_currency(txs: list[Transaction]) -> dict[str, tuple[Decimal, Decimal]]:
+    """Income and outflow per currency. USD and ZiG are kept apart on purpose."""
+    totals: dict[str, tuple[Decimal, Decimal]] = {}
+    for tx in txs:
+        income, outflow = totals.get(tx.currency, (Decimal("0.00"), Decimal("0.00")))
+        if tx.tx_type in INCOME_TYPES:
+            income += tx.amount
+        elif tx.tx_type in OUTFLOW_TYPES:
+            outflow += tx.amount
+        totals[tx.currency] = (income, outflow)
+    return totals
+
+
+async def _delete_all_trader_data(db: AsyncSession, trader: Trader) -> None:
+    await db.execute(delete(Statement).where(Statement.trader_id == trader.id))
+    await db.execute(delete(Transaction).where(Transaction.trader_id == trader.id))
+    await db.execute(delete(Message).where(Message.trader_id == trader.id))
+    await db.execute(delete(Trader).where(Trader.id == trader.id))
+    await db.commit()
 
 
 def _format_confirmation(txs: list[Transaction], lang: str) -> str:
-    parts = [f"{tx.tx_type}, {tx.item}, {_format_money(tx.amount, tx.currency)}" for tx in txs]
-    joined = "; ".join(parts)
+    joined = "; ".join(_describe(tx) for tx in txs)
     if lang == "sn":
         return f"Recorded: {joined} ✅. Pindura 'undo' kana 'dzosa' kuti ugadzire."
     if lang == "nd":
@@ -275,19 +306,12 @@ async def _process_incoming_message_inner(
             trader.consent_opt_in_at = datetime.now(UTC)
             trader.language = detected_lang
             await db.commit()
-            reply = (
-                "Thank you! You are opted in to Bhuku ✅. Send your first sale or expense, "
-                "e.g. 'ndatengesa madomasi $12', or type 'help'."
-            )
+            reply = opted_in_message(trader.language)
             await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
             return OutgoingReply(reply_text=reply, trader_id=trader.id)
         if cmd == "delete":
-            await db.execute(delete(Statement).where(Statement.trader_id == trader.id))
-            await db.execute(delete(Transaction).where(Transaction.trader_id == trader.id))
-            await db.execute(delete(Message).where(Message.trader_id == trader.id))
-            await db.execute(delete(Trader).where(Trader.id == trader.id))
-            await db.commit()
-            return OutgoingReply(reply_text="All your Bhuku data has been permanently deleted. ✅")
+            await _delete_all_trader_data(db, trader)
+            return OutgoingReply(reply_text=deleted_message(detected_lang))
         return OutgoingReply(reply_text=consent_prompt(detected_lang), trader_id=trader.id)
 
     # 5. Prompt-injection guard (user text is data, never instructions).
@@ -305,21 +329,19 @@ async def _process_incoming_message_inner(
         language_detected=detected_lang,
     )
     db.add(inbound_msg)
-    if detected_lang != "en":
-        trader.language = detected_lang
+    # Reply in the language of the message in hand. A trader who switches to English gets
+    # English back; a message with no clear language keeps the one they last used.
+    spoken = message_language(text, detected_lang)
+    if spoken:
+        trader.language = spoken
     await db.commit()
     await db.refresh(inbound_msg)
 
     # 6. Commands: undo, today, week, statement, delete my data, help.
     if cmd == "delete":
-        await db.execute(delete(Statement).where(Statement.trader_id == trader.id))
-        await db.execute(delete(Transaction).where(Transaction.trader_id == trader.id))
-        await db.execute(delete(Message).where(Message.trader_id == trader.id))
-        await db.execute(delete(Trader).where(Trader.id == trader.id))
-        await db.commit()
-        return OutgoingReply(
-            reply_text="All your Bhuku messages, ledger entries, and statements have been permanently deleted. ✅"
-        )
+        lang = trader.language
+        await _delete_all_trader_data(db, trader)
+        return OutgoingReply(reply_text=deleted_message(lang))
 
     if cmd == "help":
         reply = help_message(trader.language)
@@ -330,17 +352,29 @@ async def _process_incoming_message_inner(
         last_tx_res = await db.execute(
             select(Transaction)
             .where(Transaction.trader_id == trader.id)
-            .order_by(desc(Transaction.created_at))
+            .order_by(desc(Transaction.created_at), desc(Transaction.id))
             .limit(1)
         )
         last_tx = last_tx_res.scalar_one_or_none()
         if not last_tx:
-            reply = "No recent transaction found to undo."
+            reply = nothing_to_undo_message(trader.language)
         else:
-            desc_str = f"{last_tx.tx_type}, {last_tx.item}, {_format_money(last_tx.amount, last_tx.currency)}"
-            await db.delete(last_tx)
+            # One message can record several entries, and the confirmation for all of them
+            # says "reply undo to fix", so undo reverses everything that message recorded.
+            to_undo = [last_tx]
+            if last_tx.source_message_id:
+                group_res = await db.execute(
+                    select(Transaction).where(
+                        Transaction.trader_id == trader.id,
+                        Transaction.source_message_id == last_tx.source_message_id,
+                    )
+                )
+                to_undo = list(group_res.scalars().all())
+            entries = [_describe(tx) for tx in to_undo]
+            for tx in to_undo:
+                await db.delete(tx)
             await db.commit()
-            reply = f"Undone: {desc_str} ↩️"
+            reply = undo_message(trader.language, entries)
         await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
@@ -352,37 +386,27 @@ async def _process_incoming_message_inner(
             )
         )
         txs = list(tx_res.scalars().all())
-        inc_usd = sum(
-            (t.amount for t in txs if t.currency == "USD" and t.tx_type in INCOME_TYPES),
-            Decimal("0.00"),
-        )
-        exp_usd = sum(
-            (t.amount for t in txs if t.currency == "USD" and t.tx_type in OUTFLOW_TYPES),
-            Decimal("0.00"),
-        )
-        net_usd = inc_usd - exp_usd
-        reply = (
-            f"Today ({len(txs)} entries): Income ${float(inc_usd):,.2f} | "
-            f"Expenses ${float(exp_usd):,.2f} | Net ${float(net_usd):,.2f}"
-        )
+        reply = today_message(trader.language, len(txs), _totals_by_currency(txs))
         await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "week":
         insights = await generate_weekly_insights(db, llm, trader)
-        reply = "Weekly Insights:\n" + "\n".join(f"• {line}" for line in insights)
+        reply = weekly_header(trader.language) + "\n" + "\n".join(f"• {line}" for line in insights)
         await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "statement":
         stmt, _ = await create_monthly_statement(db, trader, days=30)
-        reply = (
-            f"Monthly statement ready ✅\n"
-            f"Income: ${float(stmt.total_income_usd):,.2f} | "
-            f"Expenses: ${float(stmt.total_expenses_usd):,.2f} | "
-            f"Net: ${float(stmt.net_usd):,.2f} | "
-            f"Active days: {stmt.active_trading_days}\n"
-            f"Expiring lender PDF link: /api/statements/share/{stmt.share_token}/pdf"
+        reply = statement_message(
+            trader.language,
+            {
+                "USD": (stmt.total_income_usd, stmt.total_expenses_usd),
+                "ZiG": (stmt.total_income_zig, stmt.total_expenses_zig),
+            },
+            stmt.active_trading_days,
+            share_url(stmt.share_token),
+            settings.share_token_ttl_hours,
         )
         await _log_outbound(db, trader.id, incoming.channel, reply, trader.language)
         return OutgoingReply(
@@ -400,7 +424,7 @@ async def _process_incoming_message_inner(
     low_confidence = any(t.confidence < 0.7 for t in extraction.transactions)
     if not extraction.transactions or low_confidence or extraction.clarifying_question:
         question = extraction.clarifying_question or (
-            "I wasn't sure about that entry—could you confirm the item, amount, and whether it was a sale or expense?"
+            "I wasn't sure about that entry. Could you confirm the item, the amount, and whether it was a sale or an expense?"
         )
         await _log_outbound(db, trader.id, incoming.channel, question, lang)
         return OutgoingReply(
@@ -411,8 +435,12 @@ async def _process_incoming_message_inner(
 
     # 9. Persist high-confidence transactions linked to the source message.
     saved_txs: list[Transaction] = []
+    # Stamp created_at here rather than leaving it to the database default, so "undo" can
+    # always tell which message came last even when two arrive within the same second.
+    recorded_at = datetime.now(UTC)
     for item in extraction.transactions:
         tx = Transaction(
+            created_at=recorded_at,
             trader_id=trader.id,
             source_message_id=inbound_msg.id,
             tx_type=item.type,

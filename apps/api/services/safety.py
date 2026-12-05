@@ -61,16 +61,16 @@ def detect_sensitive_data(text: str) -> str | None:
 def sensitive_data_warning(lang: str = "en") -> str:
     if lang == "sn":
         return (
-            "Chenjedzo: Usambotumira PIN, password, kana nhamba yeChitupa (ID) paBhuku. "
+            "Chenjedzo: Usambotumira PIN, password, kana nhamba yeChitupa (ID) paCreditledger. "
             "Hatina kuchengeta meseji iyi. Tumira mari dzebhizimusi chete."
         )
     if lang == "nd":
         return (
-            "Isixwayiso: Ungalokothi uthumele i-PIN, i-password, kumbe inombolo ye-ID kuBhuku. "
+            "Isixwayiso: Ungalokothi uthumele i-PIN, i-password, kumbe inombolo ye-ID kuCreditledger. "
             "Asigcinanga lo mlayezo. Thumela okwebhizimusi kuphela."
         )
     return (
-        "Safety warning: Never share PINs, passwords, or National ID numbers with Bhuku. "
+        "Safety warning: Never share PINs, passwords, or National ID numbers with Creditledger. "
         "This message was NOT saved. Please send only your business transactions."
     )
 
