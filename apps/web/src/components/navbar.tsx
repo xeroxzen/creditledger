@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/", label: "Dashboard" },
   { href: "/demo", label: "Live demo" },
+  { href: "/statement", label: "Statement" },
 ];
 
 export function Navbar() {
