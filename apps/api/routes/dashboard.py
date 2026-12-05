@@ -190,14 +190,9 @@ async def list_statements(trader_id: str, db: AsyncSession = Depends(get_db)) ->
     return list(res.scalars().all())
 
 
-@router.get("/statements/{statement_id}/pdf")
-async def download_statement_pdf(
-    statement_id: str,
-    db: AsyncSession = Depends(get_db),
+async def _statement_pdf_response(
+    db: AsyncSession, stmt: Statement, *, disposition: str, filename_prefix: str
 ) -> Response:
-    stmt = await db.get(Statement, statement_id)
-    if not stmt:
-        raise HTTPException(status_code=404, detail="Statement not found")
     trader = await db.get(Trader, stmt.trader_id)
     if not trader:
         raise HTTPException(status_code=404, detail="Trader not found")
@@ -209,16 +204,28 @@ async def download_statement_pdf(
             Transaction.occurred_at >= stmt.period_start,
             Transaction.occurred_at <= stmt.period_end,
         )
-        .order_by(desc(Transaction.occurred_at))
+        .order_by(desc(Transaction.occurred_at), desc(Transaction.created_at))
     )
     txs = list(tx_res.scalars().all())
     pdf_bytes = generate_statement_pdf(trader, stmt, txs)
+    filename = f"{filename_prefix}-{stmt.id[:8]}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="bhuku-statement-{stmt.id[:8]}.pdf"'
-        },
+        headers={"Content-Disposition": f'{disposition}; filename="{filename}"'},
+    )
+
+
+@router.get("/statements/{statement_id}/pdf")
+async def download_statement_pdf(
+    statement_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    stmt = await db.get(Statement, statement_id)
+    if not stmt:
+        raise HTTPException(status_code=404, detail="Statement not found")
+    return await _statement_pdf_response(
+        db, stmt, disposition="attachment", filename_prefix="creditledger-statement"
     )
 
 
@@ -239,25 +246,6 @@ async def download_shared_statement_pdf(
     if now > expires:
         raise HTTPException(status_code=410, detail="This statement share link has expired")
 
-    trader = await db.get(Trader, stmt.trader_id)
-    if not trader:
-        raise HTTPException(status_code=404, detail="Trader not found")
-
-    tx_res = await db.execute(
-        select(Transaction)
-        .where(
-            Transaction.trader_id == trader.id,
-            Transaction.occurred_at >= stmt.period_start,
-            Transaction.occurred_at <= stmt.period_end,
-        )
-        .order_by(desc(Transaction.occurred_at))
-    )
-    txs = list(tx_res.scalars().all())
-    pdf_bytes = generate_statement_pdf(trader, stmt, txs)
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'inline; filename="bhuku-shared-statement-{stmt.id[:8]}.pdf"'
-        },
+    return await _statement_pdf_response(
+        db, stmt, disposition="inline", filename_prefix="creditledger-shared-statement"
     )
