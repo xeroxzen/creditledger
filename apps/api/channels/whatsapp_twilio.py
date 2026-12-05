@@ -28,7 +28,7 @@ from llm.base import LLMProvider
 from services.commands import processing_error_message
 from services.ledger import IncomingMessage
 
-logger = logging.getLogger("bhuku.whatsapp")
+logger = logging.getLogger("creditledger.whatsapp")
 
 router = APIRouter(prefix="/channels/whatsapp", tags=["channels:whatsapp"])
 

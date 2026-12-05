@@ -29,7 +29,7 @@ DNS: an `A` record `api.creditledger.vectradynamics.com -> 167.233.54.253` (the 
    | `CAIMEX_AUDIO_MODEL` | no | `gemini-3.6-flash` (default) |
    | `CAIMEX_STT_MODEL` | no | `languages-lab-stt-large-1.3` (default); alternative `gpt-4o-transcribe` |
    | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | for WhatsApp voice notes | from the Twilio console |
-   | `POSTGRES_USER`, `POSTGRES_DB` | no | default `bhuku` |
+   | `POSTGRES_USER`, `POSTGRES_DB` | no | default `creditledger` |
 
 5. Deploy. Alembic migrations run automatically on every API container start (`alembic upgrade head` in the image CMD). Postgres data lives in the named volume `creditledger_pgdata`.
 6. Seed demo data (once). In Coolify open the `api` container's Terminal and run:
@@ -60,7 +60,7 @@ The web app is a static export (`output: "export"`) in `apps/web/out`. All data 
 
 ```sh
 pnpm install
-NEXT_PUBLIC_API_URL=https://api.creditledger.vectradynamics.com pnpm --filter @bhuku/web build
+NEXT_PUBLIC_API_URL=https://api.creditledger.vectradynamics.com pnpm --filter @creditledger/web build
 pnpm dlx wrangler pages deploy apps/web/out --project-name creditledger-zw --branch main
 ```
 
@@ -131,7 +131,7 @@ cloudflared tunnel --url http://localhost:8000
 1. Rebuild and redeploy the web app against it:
 
    ```sh
-   NEXT_PUBLIC_API_URL=https://<random-words>.trycloudflare.com pnpm --filter @bhuku/web build
+   NEXT_PUBLIC_API_URL=https://<random-words>.trycloudflare.com pnpm --filter @creditledger/web build
    pnpm dlx wrangler pages deploy apps/web/out --project-name creditledger-zw --branch main
    ```
 

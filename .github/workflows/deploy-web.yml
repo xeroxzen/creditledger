@@ -33,7 +33,7 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
         run: |
           test -n "$NEXT_PUBLIC_API_URL" || { echo "Set the NEXT_PUBLIC_API_URL repository variable"; exit 1; }
-          pnpm --filter @bhuku/web build
+          pnpm --filter @creditledger/web build
       - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:
