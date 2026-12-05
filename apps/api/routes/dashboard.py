@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -28,6 +29,41 @@ from services.ledger import (
 from services.pdf_statement import generate_statement_pdf
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
+
+logger = logging.getLogger("creditledger.dashboard")
+
+# The dashboard reloads the summary after every chat message and every edit. Insights only
+# change when the ledger does, so they are kept per trader and regenerated only when the
+# ledger's fingerprint changes. This keeps a live model from being called on every page load.
+_insights_cache: dict[str, tuple[tuple[object, ...], list[str]]] = {}
+
+
+def _ledger_fingerprint(trader: Trader, txs: list[Transaction]) -> tuple[object, ...]:
+    return (
+        trader.language,
+        len(txs),
+        str(sum((t.amount for t in txs), Decimal("0.00"))),
+        max((t.occurred_at.isoformat() for t in txs), default=""),
+        datetime.now(UTC).date().isoformat(),
+    )
+
+
+async def _insights_for(
+    db: AsyncSession, llm: LLMProvider, trader: Trader, txs: list[Transaction]
+) -> list[str]:
+    fingerprint = _ledger_fingerprint(trader, txs)
+    cached = _insights_cache.get(trader.id)
+    if cached and cached[0] == fingerprint:
+        return cached[1]
+    try:
+        insights = await generate_weekly_insights(db, llm, trader)
+    except Exception:
+        # Insights are a nice-to-have. A model outage, a spent quota or a malformed reply must
+        # not take the figures, the chart and the ledger down with it.
+        logger.warning("Weekly insights unavailable for trader %s", trader.id, exc_info=True)
+        return cached[1] if cached else []
+    _insights_cache[trader.id] = (fingerprint, insights)
+    return insights
 
 
 @router.get("/traders", response_model=list[TraderOut])
@@ -92,7 +128,7 @@ async def get_trader_summary(
         for d, vals in sorted(daily_map.items())
     ]
 
-    insights = await generate_weekly_insights(db, llm, trader)
+    insights = await _insights_for(db, llm, trader, txs)
 
     return DashboardSummary(
         trader=TraderOut.model_validate(trader),
