@@ -4,7 +4,7 @@
 
 Built for the **Econet E-Novate Hackathon 2026**.
 
-**Live:** [creditledger.pages.dev](https://creditledger.pages.dev) · [Judge demo](https://creditledger.pages.dev/demo) · [Sample statement](https://creditledger.pages.dev/statement)
+**Live:** [creditledger-zw.pages.dev](https://creditledger-zw.pages.dev) · [Judge demo](https://creditledger-zw.pages.dev/demo) · [Sample statement](https://creditledger-zw.pages.dev/statement)
 
 ## The 60-second pitch
 
@@ -71,14 +71,14 @@ Every call goes through `apps/api/llm/caimex.py` using the official `openai` Pyt
 
 | Endpoint | Model (env var) | What it does | Why this model |
 | :--- | :--- | :--- | :--- |
-| `POST /v1/moderations` | provider default | Screens every inbound message that passed the local PII gate | Blocks abusive content before anything is stored |
-| `POST /v1/chat/completions` with `response_format: json_schema` | `gemini-3.6-flash` (`CAIMEX_EXTRACT_MODEL`) | Turns a message into typed transactions (type, item, amount, currency, counterparty, confidence) using `prompts/extract_transactions_v1.md` | Fast, handles code-switched Shona/Ndebele/English, follows a strict JSON schema |
+| `POST /v1/moderations` | `omni-moderation-latest` (provider default) | Screens every inbound message that passed the local PII gate | Blocks abusive content before anything is stored |
+| `POST /v1/chat/completions` with `response_format: json_object` | `gemini-3.6-flash` (`CAIMEX_EXTRACT_MODEL`) | Turns a message into typed transactions (type, item, amount, currency, counterparty, confidence) using `prompts/extract_transactions_v1.md` | Fast, handles code-switched Shona/Ndebele/English, returns clean JSON |
 | `POST /v1/chat/completions` | `gemini-3.6-flash` (`CAIMEX_EXTRACT_MODEL`) | Writes the three weekly insights from `prompts/weekly_insight_v1.md` | Same model, so we have one less dependency to debug |
 | `POST /v1/chat/completions` with `input_audio` | `gemini-3.6-flash` (`CAIMEX_AUDIO_MODEL`) | Voice note to transactions in a single call | One round trip, so the WhatsApp reply comes back faster |
 | `POST /v1/audio/transcriptions` | `languages-lab-stt-large-1.3` (`CAIMEX_STT_MODEL`) | Fallback if the direct audio call fails: transcribe, then extract from the text | Dedicated speech-to-text model, used only when needed |
-| Fallback routing (`extra_body.fallback_models`) | `gemini-3.5-flash-lite`, `qwen3-omni-30b-a3b-instruct` (`CAIMEX_FALLBACK_MODELS`) | Used when the primary model is unavailable | A cheaper text model and an omni model that can still take audio |
+| Fallback routing (`extra_body.fallback_models`) | `gemini-3.5-flash-lite` (`CAIMEX_FALLBACK_MODELS`) | Used when the primary model is unavailable | Cheaper and faster, and still returns JSON |
 
-Errors are mapped explicitly: a `402` (budget exhausted) and a `429` (rate limited) each send the trader a friendly retry message instead of failing silently. Set `LLM_PROVIDER=mock` to run everything offline with a deterministic provider. CI uses it.
+CAIMEx's Gemini models reject `response_format: json_schema`, so the schema goes in the system prompt, the request uses `json_object` mode, and Pydantic validates every reply before anything is written. A reply that is not valid JSON, or does not match the schema, gets a retry message instead of a 500. Errors are mapped explicitly: a `402` (budget exhausted) and a `429` (rate limited) each send the trader a friendly retry message instead of failing silently. Set `LLM_PROVIDER=mock` to run everything offline with a deterministic provider. CI uses it.
 
 ## Safety
 
