@@ -86,5 +86,4 @@ whatever the browser sends, and the public demo shares one number between all vi
 
 Replies follow the trader's language (English, Shona, Ndebele), detected from each
 message or set with `language en|sn|nd`. All strings live in `apps/api/i18n/`; the
-Shona and Ndebele ones are **unverified** until a native speaker signs them off in
-`apps/api/i18n/REVIEW.md`.
+Shona and Ndebele ones were checked by a native speaker (see `apps/api/i18n/REVIEW.md`).
