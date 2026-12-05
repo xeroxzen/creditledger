@@ -66,6 +66,10 @@ def sensitive_data_warning(lang: str = "en") -> str:
     return t("sensitive_warning", lang)
 
 
+def moderation_warning(lang: str = "en") -> str:
+    return t("moderation_blocked", lang)
+
+
 def detect_prompt_injection(text: str) -> bool:
     return any(pattern.search(text) for pattern in INJECTION_PATTERNS)
 

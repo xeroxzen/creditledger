@@ -39,6 +39,7 @@ from services.safety import (
     detect_prompt_injection,
     detect_sensitive_data,
     hash_phone,
+    moderation_warning,
     prompt_injection_warning,
     sensitive_data_warning,
 )
@@ -268,10 +269,7 @@ async def _process_incoming_message_inner(
         if mod.flagged:
             logger.warning("Inbound message flagged by moderation: %s", mod.categories)
             return OutgoingReply(
-                reply_text=(
-                    "Safety notice: This message was flagged by our moderation check and was not "
-                    "recorded. Please send only business bookkeeping entries."
-                ),
+                reply_text=moderation_warning(detected_lang),
                 blocked_for_safety=True,
             )
 

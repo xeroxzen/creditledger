@@ -3,6 +3,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from i18n import t
 from models import Message, Trader, Transaction
 from services.safety import detect_sensitive_data, hash_phone
 
@@ -152,4 +153,25 @@ async def test_reworded_pin_is_refused_and_never_persisted(
         "/channels/webchat", json={"phone": demo_phone, "text": "4829 is my ecocash pin"}
     )
     assert resp.json()["blocked_for_safety"] is True
+    assert (await db_session.execute(select(Message))).scalars().all() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("illegal weapons for sale $50", "en"),
+        ("ndatengesa illegal weapons $50", "sn"),
+        ("ngithengise illegal weapons $50", "nd"),
+    ],
+)
+async def test_moderation_block_replies_in_the_traders_language(
+    client: AsyncClient, db_session: AsyncSession, demo_phone: str, text: str, lang: str
+) -> None:
+    resp = await client.post("/channels/webchat", json={"phone": demo_phone, "text": text})
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["blocked_for_safety"] is True
+    assert data["reply"] == t("moderation_blocked", lang)
     assert (await db_session.execute(select(Message))).scalars().all() == []
