@@ -1,40 +1,119 @@
 name: CI
 
 on:
+  # No branch filter: stacked pull requests (base is another feature branch) get the same checks.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run for the previous push.
+# Runs on main are never cancelled, so every merge gets a full result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - '.github/workflows/ci.yml'
+              - 'Makefile'
+            api:
+              - *shared
+              - 'apps/api/**'
+            web:
+              - *shared
+              - 'apps/web/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.dockerignore'
+
   api:
     name: API (Lint & Test)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - name: Set up Python 3.12
-        run: uv python install 3.12
-      - name: Install dependencies
-        run: uv sync --frozen --dev || uv sync --dev
-      - name: Ruff lint
-        run: uv run ruff check .
-      - name: Black format check
-        run: uv run black --check .
+          cache-dependency-glob: apps/api/uv.lock
+      - name: Set up Python (version from apps/api/.python-version)
+        working-directory: apps/api
+        run: uv python install
+      - name: Install dependencies (fails on a stale uv.lock)
+        run: make install-api
+      - name: Ruff lint and Black format check
+        run: make lint-api
       - name: Run pytest
-        run: uv run pytest -v
+        run: make test-api
       - name: Run extraction evals (MockProvider)
-        run: uv run python -m evals.score --min-score 0.85
+        run: make eval-gate
+
+  migrations:
+    name: API (Migrations)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: creditledger
+          POSTGRES_PASSWORD: creditledger_ci
+          POSTGRES_DB: creditledger_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U creditledger -d creditledger_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MIGRATIONS_DATABASE_URL: postgresql+psycopg://creditledger:creditledger_ci@localhost:5432/creditledger_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - name: Set up Python (version from apps/api/.python-version)
+        working-directory: apps/api
+        run: uv python install
+      - name: Install dependencies (fails on a stale uv.lock)
+        run: make install-api
+      - name: Upgrade, compare models with schema, downgrade, upgrade again
+        run: make check-migrations
 
   web:
     name: Web (Lint, Typecheck & Test)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -42,15 +121,73 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile || pnpm install
-      - name: Lint
-        run: pnpm --filter @bhuku/web lint
-      - name: Typecheck
-        run: pnpm --filter @bhuku/web typecheck
+      - name: Install dependencies (fails on a stale pnpm-lock.yaml)
+        run: make install-web
+      - name: Lint and typecheck
+        run: make lint-web
       - name: Test
-        run: pnpm --filter @bhuku/web test
+        run: make test-web
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'apps/web/*.ts', 'apps/web/*.js', 'apps/web/*.mjs', 'apps/web/*.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-${{ runner.os }}-
       - name: Build
+        run: make build-web
+
+  docker-api:
+    name: Docker build (api)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build apps/api/Dockerfile (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          file: apps/api/Dockerfile
+          push: false
+          cache-from: type=gha,scope=docker-api
+          cache-to: type=gha,scope=docker-api,mode=max
+
+  docker-web:
+    name: Docker build (web)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build apps/web/Dockerfile (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          cache-from: type=gha,scope=docker-web
+          cache-to: type=gha,scope=docker-web,mode=max
+
+  # The one check to mark as required in branch protection. Jobs skipped because
+  # their files did not change count as passing; a failed or cancelled job does not.
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [changes, api, migrations, web, docker-api, docker-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any job failed or was cancelled
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000
-        run: pnpm --filter @bhuku/web build
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac
