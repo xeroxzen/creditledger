@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from channels.flow import handle_message
 from database import get_db
 from llm import get_llm_provider
 from llm.base import LLMProvider
-from services.ledger import IncomingMessage, process_incoming_message
+from services.ledger import IncomingMessage
 
 router = APIRouter(prefix="/channels/webchat", tags=["channels:webchat"])
 
@@ -42,7 +43,7 @@ async def webchat_message(
         trader_name=payload.trader_name,
         consent_confirmed=payload.consent_accepted,
     )
-    out = await process_incoming_message(db=db, llm=llm, incoming=incoming)
+    out = await handle_message(db=db, llm=llm, incoming=incoming)
     return WebChatResponse(
         reply=out.reply_text,
         trader_id=out.trader_id,
@@ -74,7 +75,7 @@ async def webchat_voice_note(
         trader_name=trader_name,
         consent_confirmed=consent_accepted,
     )
-    out = await process_incoming_message(db=db, llm=llm, incoming=incoming)
+    out = await handle_message(db=db, llm=llm, incoming=incoming)
     return WebChatResponse(
         reply=out.reply_text,
         trader_id=out.trader_id,

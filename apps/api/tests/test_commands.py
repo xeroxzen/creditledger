@@ -88,7 +88,8 @@ async def test_shona_trader_gets_shona_command_replies(
         "Zvadzoswa: sale, tomatoes"
     )
     assert (await _send(client, demo_phone, "dzosa"))["reply"] == "Hapana chekudzosa."
-    assert "zvadzimwa zvachose" in (await _send(client, demo_phone, "dzima data rangu"))["reply"]
+    assert "EHE" in (await _send(client, demo_phone, "dzima data rangu"))["reply"]
+    assert "zvadzimwa zvachose" in (await _send(client, demo_phone, "EHE"))["reply"]
 
 
 async def test_ndebele_trader_gets_ndebele_command_replies(
@@ -101,7 +102,8 @@ async def test_ndebele_trader_gets_ndebele_command_replies(
     assert "Creditledger Usizo" in (await _send(client, demo_phone, "usizo"))["reply"]
     assert (await _send(client, demo_phone, "isitatimende"))["reply"].startswith("Isitatimende")
     assert (await _send(client, demo_phone, "buyisela"))["reply"].startswith("Kubuyiselwe:")
-    assert "sekusuliwe" in (await _send(client, demo_phone, "sula idatha yami"))["reply"]
+    assert "YEBO" in (await _send(client, demo_phone, "sula idatha yami"))["reply"]
+    assert "sekusuliwe" in (await _send(client, demo_phone, "YEBO"))["reply"]
 
 
 async def test_week_returns_three_insights(client: AsyncClient, demo_phone: str) -> None:
@@ -153,7 +155,11 @@ async def test_delete_my_data_removes_everything(
     await _send(client, demo_phone, "sold tomatoes $20")
     await _send(client, demo_phone, "statement")
 
-    reply = (await _send(client, demo_phone, "delete my data"))["reply"]
+    prompt = (await _send(client, demo_phone, "delete my data"))["reply"]
+    assert "Reply 'YES'" in prompt
+    assert (await db_session.execute(select(Trader))).scalars().all() != []
+
+    reply = (await _send(client, demo_phone, "yes"))["reply"]
     assert "permanently deleted" in reply.lower()
 
     for model in (Trader, Message, Transaction, Statement):
