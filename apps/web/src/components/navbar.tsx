@@ -43,7 +43,9 @@ export function Navbar() {
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex h-11 items-center whitespace-nowrap rounded-control px-3 text-[14px] transition-colors duration-150 sm:h-9",
-                      active ? "bg-wash font-medium text-ink" : "text-ink-2 hover:bg-wash hover:text-ink",
+                      active
+                        ? "bg-wash font-medium text-ink"
+                        : "text-ink-2 hover:bg-wash hover:text-ink",
                     )}
                   >
                     {link.label}

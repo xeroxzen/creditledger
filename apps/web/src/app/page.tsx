@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, FileText, KeyRound, Mic, NotebookPen, Trash2, UserRoundCheck } from "lucide-react";
+import {
+  ArrowRight,
+  FileText,
+  KeyRound,
+  Mic,
+  NotebookPen,
+  Trash2,
+  UserRoundCheck,
+} from "lucide-react";
 
 const STEPS = [
   {
@@ -113,7 +121,11 @@ export default function LandingPage() {
           <ul className="mt-6 grid gap-6 md:grid-cols-3">
             {SAFETY.map((item) => (
               <li key={item.title} className="flex gap-3">
-                <item.icon className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <item.icon
+                  className="mt-0.5 h-5 w-5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <div>
                   <h3 className="text-[16px] font-medium">{item.title}</h3>
                   <p className="mt-1 text-ink-2">{item.body}</p>
