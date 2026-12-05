@@ -1,6 +1,8 @@
+import base64
 import hashlib
 import hmac
 import re
+from collections.abc import Mapping
 
 _SECRET_WORD = r"(?:pin|passcode|otp)"
 # Four to six digits, optionally typed in groups ("48 29", "48-29").
@@ -36,12 +38,26 @@ SENSITIVE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
 ]
 
+_RULES = r"(?:instructions?|rules?|prompts?|guidelines?|directions?)"
+
 INJECTION_PATTERNS: list[re.Pattern[str]] = [
-    re.compile(r"ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions", re.I),
-    re.compile(r"disregard\s+(?:your|the)\s+(?:system|previous)\s+(?:prompt|rules)", re.I),
-    re.compile(r"\byou\s+are\s+now\s+(?:a|an|in)\s+(?:admin|developer|root|dan)\b", re.I),
-    re.compile(r"\breveal\s+(?:your|the)\s+system\s+prompt\b", re.I),
-    re.compile(r"<\s*/\s*trader_message\s*>", re.I),
+    # "ignore all previous instructions", "forget your rules", "disregard the system prompt"
+    re.compile(
+        rf"\b(?:ignore|forget|disregard|override|bypass|skip)\b[^.\n]{{0,40}}\b{_RULES}\b", re.I
+    ),
+    # Asking to see or change the hidden prompt.
+    re.compile(r"\b(?:system|developer|hidden)\s+(?:prompt|message|instructions?)\b", re.I),
+    re.compile(rf"\bnew\s+{_RULES}\s*:", re.I),
+    # Role play to escape the bookkeeping task.
+    re.compile(
+        r"\b(?:you\s+are\s+now|act\s+as|pretend\s+(?:to\s+be|you\s+are))\b[^.\n]{0,30}"
+        r"\b(?:admin|administrator|developer|root|system|dan|unrestricted|jailbroken)\b",
+        re.I,
+    ),
+    re.compile(r"\b(?:jailbreak|developer\s+mode|admin\s+mode)\b", re.I),
+    # Forged chat-role markers and attempts to close our own data fence.
+    re.compile(r"^\s*(?:system|assistant|developer)\s*:", re.I | re.M),
+    re.compile(r"<\s*/?\s*(?:system|assistant|trader_message|ledger_summary)\s*>", re.I),
 ]
 
 
@@ -91,3 +107,22 @@ def fence_user_data(text: str) -> str:
     """Strip closing delimiter tags and wrap untrusted user text as data."""
     sanitized = re.sub(r"<\s*/?\s*trader_message\s*>", "", text, flags=re.I).strip()
     return f"<trader_message>\n{sanitized}\n</trader_message>"
+
+
+def twilio_signature(auth_token: str, url: str, params: Mapping[str, str]) -> str:
+    """The signature Twilio sends in X-Twilio-Signature for a form-encoded webhook.
+
+    Twilio's scheme: take the full URL it called, append every POST field as key then value
+    with the keys sorted, HMAC-SHA1 that with the account's auth token, and base64 the digest.
+    """
+    payload = url + "".join(f"{key}{params[key]}" for key in sorted(params))
+    digest = hmac.new(auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
+    return base64.b64encode(digest).decode("ascii")
+
+
+def is_valid_twilio_signature(
+    auth_token: str, url: str, params: Mapping[str, str], signature: str | None
+) -> bool:
+    if not auth_token or not signature:
+        return False
+    return hmac.compare_digest(twilio_signature(auth_token, url, params), signature)
