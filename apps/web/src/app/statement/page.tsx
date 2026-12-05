@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download } from "lucide-react";
-import { api, API_URL, saveFile, type Statement, type Trader, type Transaction } from "@/lib/api";
+import { api, API_URL, pickDefaultTrader, saveFile, type Statement, type Trader, type Transaction } from "@/lib/api";
 import { buildStatement, STATEMENT_DAYS, type StatementFigures } from "@/lib/statement";
 import { CURRENCIES, cn, formatMoney, parseApiDate, txTypeLabel, type Currency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export default function StatementPage() {
   const load = useCallback(async () => {
     try {
       const traders = await api.listTraders();
-      const first = traders[0];
+      const first = pickDefaultTrader(traders);
       if (!first) {
         setState("empty");
         return;

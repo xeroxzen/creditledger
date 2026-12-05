@@ -7,6 +7,7 @@ import {
   api,
   API_URL,
   ApiError,
+  pickDefaultTrader,
   saveFile,
   type DashboardSummary,
   type Statement,
@@ -55,7 +56,7 @@ export default function DashboardPage() {
       try {
         const list = await api.listTraders();
         setTraders(list);
-        const target = list.find((t) => t.id === preferredId) ?? list[0];
+        const target = list.find((t) => t.id === preferredId) ?? pickDefaultTrader(list);
         if (!target) {
           setSummary(null);
           setTransactions([]);

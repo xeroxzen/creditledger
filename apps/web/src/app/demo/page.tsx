@@ -6,6 +6,7 @@ import {
   api,
   API_URL,
   ApiError,
+  pickDefaultTrader,
   saveFile,
   timed,
   type DashboardSummary,
@@ -129,7 +130,7 @@ export default function LiveDemoPage() {
       let traderId = knownId ?? traderIdRef.current;
       if (!traderId) {
         const traders = await api.listTraders();
-        traderId = traders[0]?.id ?? null;
+        traderId = pickDefaultTrader(traders)?.id ?? null;
       }
       if (!traderId) {
         setLedgerState("empty");
