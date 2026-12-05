@@ -350,7 +350,12 @@ async def _process_incoming_message_inner(
     if cmd == "undo":
         last_tx_res = await db.execute(
             select(Transaction)
-            .where(Transaction.trader_id == trader.id)
+            # Entries with no source message are imported history, not something the
+            # trader just sent, so undo never reaches them.
+            .where(
+                Transaction.trader_id == trader.id,
+                Transaction.source_message_id.is_not(None),
+            )
             .order_by(desc(Transaction.created_at), desc(Transaction.id))
             .limit(1)
         )

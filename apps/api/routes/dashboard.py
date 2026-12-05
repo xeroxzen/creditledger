@@ -160,15 +160,31 @@ async def list_transactions(
     return list(res.scalars().all())
 
 
+async def _editable_transaction(db: AsyncSession, tx_id: str) -> Transaction:
+    """These routes are unauthenticated, so they only touch entries recorded from a chat
+    message. Imported history (the demo trader's seed) has no source message and is
+    read-only here."""
+    tx = await db.get(Transaction, tx_id)
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    if tx.source_message_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "This entry is part of the sample history and can't be changed. "
+                "Entries added in the chat can."
+            ),
+        )
+    return tx
+
+
 @router.patch("/transactions/{tx_id}", response_model=TransactionOut)
 async def update_transaction(
     tx_id: str,
     payload: TransactionUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> Transaction:
-    tx = await db.get(Transaction, tx_id)
-    if not tx:
-        raise HTTPException(status_code=404, detail="Transaction not found")
+    tx = await _editable_transaction(db, tx_id)
     updates = payload.model_dump(exclude_unset=True)
     for key, val in updates.items():
         setattr(tx, key, val)
@@ -180,9 +196,7 @@ async def update_transaction(
 
 @router.delete("/transactions/{tx_id}", status_code=204)
 async def delete_transaction(tx_id: str, db: AsyncSession = Depends(get_db)) -> Response:
-    tx = await db.get(Transaction, tx_id)
-    if not tx:
-        raise HTTPException(status_code=404, detail="Transaction not found")
+    tx = await _editable_transaction(db, tx_id)
     await db.delete(tx)
     await db.commit()
     return Response(status_code=204)

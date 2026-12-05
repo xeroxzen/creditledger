@@ -20,6 +20,7 @@ from services.commands import (
     consent_prompt,
     delete_cancelled_message,
     delete_confirm_message,
+    delete_demo_disabled_message,
     deleted_message,
     is_confirmation,
     is_decline,
@@ -116,6 +117,9 @@ async def handle_message(
         return OutgoingReply(language_set_message(chosen), trader.id)
 
     if trader is not None and parse_command(text) == "delete":
+        # The public demo page chats as the demo trader, so any visitor could wipe it.
+        if incoming.channel == "webchat" and settings.app_env == "production":
+            return OutgoingReply(delete_demo_disabled_message(lang), trader_id)
         pending_deletions.add(phone_hash)
         return OutgoingReply(delete_confirm_message(lang), trader_id)
 

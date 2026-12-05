@@ -257,6 +257,20 @@ Ndebele (`nd`) - **VERIFIED**
 
 > Yonke imilayezo yakho, okubhaliweyo lezitatimende zakho zeCreditledger sekusuliwe ngokupheleleyo. ✅
 
+## `delete_demo_disabled`
+
+English:
+
+> The live demo can't delete data. On WhatsApp, 'delete my data' removes everything Creditledger holds about you.
+
+Shona (`sn`) - **UNVERIFIED**
+
+> Demo iyi haikwanise kudzima data. PaWhatsApp, 'dzima data rangu' inodzima zvese zvinochengetwa neCreditledger pamusoro pako.
+
+Ndebele (`nd`) - **UNVERIFIED**
+
+> Lolu demo alukwazi ukusula idatha. Ku-WhatsApp, 'sula idatha yami' isusa konke iCreditledger ekugcinileyo ngawe.
+
 ## `language_set`
 
 English:

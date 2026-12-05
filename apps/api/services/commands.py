@@ -209,6 +209,10 @@ def delete_confirm_message(lang: str = "en") -> str:
     return t("delete_confirm", lang)
 
 
+def delete_demo_disabled_message(lang: str = "en") -> str:
+    return t("delete_demo_disabled", lang)
+
+
 def delete_cancelled_message(lang: str = "en") -> str:
     return t("delete_cancelled", lang)
 

@@ -15,6 +15,7 @@
   "delete_confirm": "This will permanently delete all your Creditledger messages, ledger entries and statements. Reply 'YES' within 5 minutes to confirm. Anything else cancels.",
   "delete_cancelled": "Delete cancelled. Your data has not been touched.",
   "deleted": "All your Creditledger messages, ledger entries, and statements have been permanently deleted. ✅",
+  "delete_demo_disabled": "The live demo can't delete data. On WhatsApp, 'delete my data' removes everything Creditledger holds about you.",
   "language_set": "Language set to English.",
   "language_usage": "Send 'language en' for English, 'language sn' for Shona or 'language nd' for Ndebele.",
   "rate_limited": "You are sending messages too fast. Please wait a minute and try again.",
