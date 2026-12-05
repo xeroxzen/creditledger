@@ -32,8 +32,9 @@ this product, so the warning sits on the message most likely to be forwarded.
 ## 3. Rate limits per phone number
 
 `services/safety.py` `RateLimiter`: at most **15 messages a minute** and **300 a day**
-per (hashed) phone number. A blocked message is not stored and costs no LLM call.
-Other traders are unaffected.
+per (hashed) WhatsApp number. A blocked message is not stored and costs no LLM call.
+Other traders are unaffected. The WebChat simulator is not limited: its phone number is
+whatever the browser sends, and the public demo shares one number between all visitors.
 
 ## 4. WhatsApp webhook is authenticated
 

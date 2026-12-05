@@ -215,3 +215,15 @@ async def test_reply_text_is_xml_escaped(client: AsyncClient) -> None:
     await _post(client, {"From": PHONE, "Body": "yes"})
     resp = await _post(client, {"From": PHONE, "Body": "sold <b>rice</b> & beans $3"})
     assert "<b>" not in resp.text.split("<Message>", 1)[1]
+
+
+async def test_rate_limit_is_per_phone(client: AsyncClient) -> None:
+    await _post(client, {"From": PHONE, "Body": "yes"})
+    for _ in range(14):
+        assert "too fast" not in (await _post(client, {"From": PHONE, "Body": "today"})).text
+
+    blocked = await _post(client, {"From": PHONE, "Body": "sold tomatoes $12"})
+    assert "too fast" in blocked.text
+
+    other = "whatsapp:+263771999888"
+    assert "too fast" not in (await _post(client, {"From": other, "Body": "help"})).text

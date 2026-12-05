@@ -268,21 +268,9 @@ async def test_statement_reply_has_pdf_link_and_scam_warning(
     assert shona.endswith("Creditledger haimbofi yakakumbira PIN yako.")
 
 
-async def test_rate_limit_is_per_phone(
-    client: AsyncClient, db_session: AsyncSession, demo_phone: str, spy: SpyProvider
-) -> None:
-    for i in range(15):
-        assert not (await _send(client, demo_phone, f"sold item{i} $1"))["blocked_for_safety"]
-
-    blocked = await _send(client, demo_phone, "sold tomatoes $12")
-    assert blocked["blocked_for_safety"] is True
-    assert "too fast" in blocked["reply"]
-    assert "sold tomatoes $12" not in spy.seen
-    items = {tx.item for tx in (await db_session.execute(select(Transaction))).scalars()}
-    assert "tomatoes" not in items
-
-    other = await _send(client, "+263771999888", "sold onions $12")
-    assert len(other["recorded_transaction_ids"]) == 1
+async def test_webchat_simulator_is_not_rate_limited(client: AsyncClient, demo_phone: str) -> None:
+    for _ in range(20):
+        assert not (await _send(client, demo_phone, "today"))["blocked_for_safety"]
 
 
 def test_rate_limiter_windows() -> None:

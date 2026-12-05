@@ -81,7 +81,10 @@ async def handle_message(
     lang = _reply_language(text, trader)
     trader_id = trader.id if trader else None
 
-    if not rate_limiter.allow(phone_hash):
+    # Only WhatsApp numbers are real (Twilio vouches for them). WebChat is the demo
+    # simulator: its phone is whatever the client sends, and the public demo page shares
+    # one number between every visitor, so a per-phone limit there protects nothing.
+    if incoming.channel == "whatsapp" and not rate_limiter.allow(phone_hash):
         logger.warning("Rate limit hit for trader %s", trader_id or "<new>")
         return OutgoingReply(rate_limited_message(lang), trader_id, blocked_for_safety=True)
 
