@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "screenshots": "node screenshots.ts"
+    "screenshots": "node screenshots.ts",
+    "record-demo": "node record-demo.ts"
   },
   "devDependencies": {
     "playwright": "^1.65.2"
