@@ -135,12 +135,19 @@ def score_case(case: dict[str, Any], result: ExtractionResult) -> tuple[bool, st
     return True, "ok"
 
 
-def find_audio(case: dict[str, Any], mock: bool) -> tuple[bytes, str, str] | None:
-    """Return (bytes, mime, source) with source "real" | "tts" | "mock"; None if no clip."""
+def find_audio(
+    case: dict[str, Any], mock: bool, real_only: bool = False
+) -> tuple[bytes, str, str] | None:
+    """Return (bytes, mime, source) with source "real" | "tts" | "mock"; None if no clip.
+
+    With `real_only`, synthetic TTS clips are never used, so a voice score is not a blend
+    of human recordings and machine speech.
+    """
     if mock:
         # The mock cannot decode audio; it "hears" the tagged transcript instead.
         return f"VOICE:{case['message']}".encode(), "audio/ogg", "mock"
-    for directory, source in ((AUDIO_DIR, "real"), (TTS_DIR, "tts")):
+    sources = ((AUDIO_DIR, "real"),) if real_only else ((AUDIO_DIR, "real"), (TTS_DIR, "tts"))
+    for directory, source in sources:
         for ext, mime in AUDIO_EXTS.items():
             path = directory / f"{case['id']}{ext}"
             if path.exists():
@@ -204,9 +211,10 @@ async def run_pipeline(
     runner: Runner,
     needs_audio: bool,
     mock: bool,
+    real_only: bool = False,
 ) -> None:
     for case in cases:
-        clip = find_audio(case, mock) if needs_audio else (b"", "", "text")
+        clip = find_audio(case, mock, real_only) if needs_audio else (b"", "", "text")
         if clip is None:
             continue
         outcome = await _run_case(llm, case, runner, clip)
@@ -273,7 +281,7 @@ async def run_evals(args: argparse.Namespace) -> list[PipelineReport]:
         if mock:
             report.models = "MockProvider (regex stub)"
         print(f"[{label}] running {report.name} ({report.models}) ...", flush=True)
-        await run_pipeline(llm, report, cases, runner, needs_audio, mock)
+        await run_pipeline(llm, report, cases, runner, needs_audio, mock, args.real_audio_only)
         reports.append(report)
 
     served = {m for r in reports for m in r.served_models}
@@ -291,6 +299,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Score text and voice-note extraction pipelines.")
     parser.add_argument("--only", help="comma-separated pipeline names to run")
     parser.add_argument("--no-audio", action="store_true", help="text pipeline only")
+    parser.add_argument(
+        "--real-audio-only",
+        action="store_true",
+        help="voice pipelines score only human recordings in evals/audio/, never TTS clips",
+    )
     parser.add_argument("--cases", help="only run case ids with this prefix, e.g. hard-")
     parser.add_argument("--write-results", action="store_true", help="write evals/RESULTS.md")
     parser.add_argument("--out", type=Path, help="write the markdown report to this path")
