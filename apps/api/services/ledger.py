@@ -338,8 +338,12 @@ async def _process_incoming_message_inner(
     res = await db.execute(select(Trader).where(Trader.phone_hash == p_hash))
     trader = res.scalar_one_or_none()
 
-    # 4. Safety Gate #2 (CAIMEX /v1/moderations): Moderate every inbound message before processing.
-    if text:
+    # A command is an exact keyword ("today", "gwaro", ...), never free text, so it needs no
+    # moderation call and keeps working when the model provider is unavailable.
+    cmd = parse_command(text) if text else None
+
+    # 4. Safety Gate #2 (CAIMEX /v1/moderations): Moderate every other inbound message.
+    if text and cmd is None:
         mod = await llm.moderate(text)
         if mod.flagged:
             logger.warning("Inbound message flagged by moderation: %s", mod.categories)
@@ -368,8 +372,6 @@ async def _process_incoming_message_inner(
         trader.consent_opt_in = True
         trader.consent_opt_in_at = datetime.now(UTC)
         await db.commit()
-
-    cmd = parse_command(text) if text else None
 
     # 4. Explicit opt-in consent gate on first message.
     if not trader.consent_opt_in:

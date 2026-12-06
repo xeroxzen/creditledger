@@ -18,7 +18,8 @@ below is enforced in code, and each has a test in `apps/api/tests/`.
   checked as soon as it exists and is discarded with the audio if it matches.
 - **Moderation gate**: every remaining inbound message goes through
   `POST /v1/moderations` (`llm.moderate`) before extraction; flagged content is not
-  recorded.
+  recorded. Exact command keywords (`today`, `statement`, `help`, ...) carry no free
+  text and skip this call, so they keep working if the model provider is down.
 
 ## 2. Scam warning on every statement
 
