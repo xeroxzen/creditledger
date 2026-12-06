@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from llm import get_llm_provider
+from llm.base import LLMQuotaExhaustedError
 from llm.mock import MockProvider
 from main import app
 from models import Message, Trader, Transaction
@@ -306,3 +307,28 @@ async def test_help_lists_every_command(
     assert expected in reply
     for word in ("undo", "today", "week", "statement", "language sn"):
         assert word in reply
+
+
+# --- provider outage --------------------------------------------------------------------
+
+
+class BrokeProvider(MockProvider):
+    """A provider whose account has run out of credit: every model call fails."""
+
+    async def moderate(self, text: str):  # type: ignore[no-untyped-def]
+        raise LLMQuotaExhaustedError("402")
+
+    async def extract(self, text: str, earlier_text: str | None = None):  # type: ignore[no-untyped-def]
+        raise LLMQuotaExhaustedError("402")
+
+
+async def test_commands_work_without_the_model_provider(
+    client: AsyncClient, demo_phone: str
+) -> None:
+    await _send(client, demo_phone, "sold tomatoes $12")
+    app.dependency_overrides[get_llm_provider] = lambda: BrokeProvider()
+
+    assert "Creditledger Help" in (await _send(client, demo_phone, "help"))["reply"]
+    assert "$12" in (await _send(client, demo_phone, "today"))["reply"]
+    assert (await _send(client, demo_phone, "statement"))["share_token"]
+    assert "budget" in (await _send(client, demo_phone, "sold onions $5"))["reply"]
