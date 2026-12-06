@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
 from xml.sax.saxutils import escape
@@ -13,6 +13,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from models import Statement, Trader, Transaction
 from services.ledger import INCOME_TYPES, OUTFLOW_TYPES
+from services.timeutil import calendar_month_of_period, days_in_month, to_local
 
 PRODUCT_NAME = "Creditledger"
 FOOTER_TEXT = "Self-reported by trader, AI-structured."
@@ -42,7 +43,15 @@ class StatementSummary:
         return self.income_zig - self.outflow_zig
 
 
-def summarise_transactions(transactions: Sequence[Transaction]) -> StatementSummary:
+def summarise_transactions(
+    transactions: Sequence[Transaction], *, local_days: bool = False
+) -> StatementSummary:
+    """Totals for a set of entries. ``local_days`` counts active days on the trader's local
+    calendar (Africa/Harare) instead of the UTC one."""
+
+    def day(tx: Transaction) -> date:
+        return to_local(tx.occurred_at).date() if local_days else tx.occurred_at.date()
+
     def total(currency: str, types: set[str]) -> Decimal:
         return sum(
             (tx.amount for tx in transactions if tx.currency == currency and tx.tx_type in types),
@@ -54,7 +63,7 @@ def summarise_transactions(transactions: Sequence[Transaction]) -> StatementSumm
         outflow_usd=total("USD", OUTFLOW_TYPES),
         income_zig=total("ZiG", INCOME_TYPES),
         outflow_zig=total("ZiG", OUTFLOW_TYPES),
-        active_trading_days=len({tx.occurred_at.date() for tx in transactions}),
+        active_trading_days=len({day(tx) for tx in transactions}),
         entry_count=len(transactions),
     )
 
@@ -112,12 +121,12 @@ def _ranked_table(rows: list[tuple[str, str, int, Decimal]], amount_label: str) 
     return table
 
 
-def _recent_table(recent: Sequence[Transaction]) -> Table:
+def _recent_table(recent: Sequence[Transaction], *, local_dates: bool = False) -> Table:
     data = [["Date", "Type", "Item", "Amount", "Counterparty"]]
     for tx in recent:
         data.append(
             [
-                tx.occurred_at.strftime("%Y-%m-%d"),
+                (to_local(tx.occurred_at) if local_dates else tx.occurred_at).strftime("%Y-%m-%d"),
                 tx.tx_type.replace("_", " "),
                 tx.item[:34],
                 _money(tx.amount, tx.currency),
@@ -225,7 +234,13 @@ def generate_statement_pdf(
     used here; only its period is.
     """
     generated_at = generated_at or datetime.now(UTC)
-    summary = summarise_transactions(transactions)
+    # A statement made for a chosen calendar month is read on the trader's local calendar:
+    # its period, its dates and its day count. A rolling statement keeps its UTC dates.
+    calendar_month = calendar_month_of_period(statement.period_start, statement.period_end)
+    summary = summarise_transactions(transactions, local_days=calendar_month is not None)
+
+    def shown(moment: datetime) -> datetime:
+        return to_local(moment) if calendar_month else moment
 
     buf = BytesIO()
     doc = SimpleDocTemplate(
@@ -242,10 +257,13 @@ def generate_statement_pdf(
     title_style, sub_style, section_style = _paragraph_styles()
 
     period_str = (
-        f"{statement.period_start.strftime('%d %b %Y')} to "
-        f"{statement.period_end.strftime('%d %b %Y')}"
+        f"{shown(statement.period_start).strftime('%d %b %Y')} to "
+        f"{shown(statement.period_end).strftime('%d %b %Y')}"
     )
-    total_days = max((statement.period_end - statement.period_start).days, 1)
+    if calendar_month:
+        total_days = days_in_month(*calendar_month)
+    else:
+        total_days = max((statement.period_end - statement.period_start).days, 1)
 
     # trader.name comes from the WhatsApp profile name, so it is user-controlled
     # and must be escaped before it goes into Paragraph markup.
@@ -277,7 +295,7 @@ def generate_statement_pdf(
     elements.append(
         Paragraph(f"Most Recent Entries ({len(recent)} of {summary.entry_count})", section_style)
     )
-    elements.append(_recent_table(recent))
+    elements.append(_recent_table(recent, local_dates=calendar_month is not None))
     elements.append(Spacer(1, 10))
     elements.append(
         Paragraph(

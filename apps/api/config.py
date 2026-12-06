@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_env: str = "development"
+
+    # Read a trader's answer to a clarifying question together with the message it asked
+    # about. Off until the follow-up cases and the text eval have been run on live CAIMEx.
+    clarification_follow_up: bool = False
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 

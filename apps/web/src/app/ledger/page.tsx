@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, FileText, Sheet } from "lucide-react";
 import {
   api,
   API_URL,
@@ -10,6 +10,7 @@ import {
   pickDefaultTrader,
   saveFile,
   type DashboardSummary,
+  type MonthSummary,
   type Statement,
   type Trader,
   type Transaction,
@@ -20,6 +21,7 @@ import {
   dailySeries,
   dayKey,
   formatDay,
+  formatMoney,
   parseApiDate,
 } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -45,10 +47,20 @@ export default function DashboardPage() {
   const [copied, setCopied] = useState(false);
   const [chartCurrency, setChartCurrency] = useState<"USD" | "ZiG">("USD");
 
+  const [months, setMonths] = useState<MonthSummary[]>([]);
+  const [monthBusy, setMonthBusy] = useState<string | null>(null);
+
   const loadTrader = useCallback(async (traderId: string) => {
-    const [sum, txs] = await Promise.all([api.getSummary(traderId), api.listTransactions(traderId)]);
+    const [sum, txs, monthList] = await Promise.all([
+      api.getSummary(traderId),
+      api.listTransactions(traderId),
+      // An API that has not been redeployed yet has no months endpoint. The page works
+      // without it, and the downloads that need the same release stay hidden.
+      api.listMonths(traderId).catch(() => [] as MonthSummary[]),
+    ]);
     setSummary(sum);
     setTransactions(txs);
+    setMonths(monthList);
   }, []);
 
   const load = useCallback(
@@ -104,6 +116,22 @@ export default function DashboardPage() {
       setStatementError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setStatementBusy(false);
+    }
+  };
+
+  const downloadMonthStatement = async (month: string) => {
+    if (!selectedId) return;
+    setMonthBusy(month);
+    setStatementError(null);
+    setCopied(false);
+    try {
+      const created = await api.createStatement(selectedId, month);
+      setStatement(created);
+      saveFile(api.statementPdfUrl(created.id));
+    } catch (err) {
+      setStatementError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setMonthBusy(null);
     }
   };
 
@@ -195,6 +223,11 @@ export default function DashboardPage() {
                 </option>
               ))}
             </Select>
+          )}
+          {months.length > 0 && (
+            <Button variant="outline" onClick={() => saveFile(api.ledgerCsvUrl(selectedId))}>
+              Export
+            </Button>
           )}
           <Button
             onClick={() => void downloadStatement()}
@@ -294,6 +327,64 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
+
+      {months.length > 0 && (
+        <section aria-labelledby="months-title" className="panel mx-auto mt-20 max-w-[760px] overflow-hidden">
+          <div className="flex items-center justify-between gap-4 px-6 pb-2 pt-5">
+            <h2 id="months-title" className="mono-label">
+              Months
+            </h2>
+            <button
+              type="button"
+              className="link text-[15px]"
+              onClick={() => saveFile(api.monthsCsvUrl(selectedId))}
+            >
+              Download all
+            </button>
+          </div>
+          <ul>
+            {months.map((m) => (
+              <li
+                key={m.month}
+                className="flex min-h-[56px] items-center gap-4 border-t border-line px-6 py-2"
+              >
+                <span className="min-w-0 flex-1 truncate text-ink">{m.label}</span>
+                <span className="figure hidden w-28 text-right text-ink sm:block">
+                  {formatMoney(m.totals.USD.net, "USD")}
+                </span>
+                <span className="figure hidden w-32 text-right text-ink-2 sm:block">
+                  {formatMoney(m.totals.ZiG.net, "ZiG")}
+                </span>
+                <span className="flex shrink-0 gap-1 text-accent">
+                  <button
+                    type="button"
+                    aria-label={`Download the ${m.label} statement as a PDF`}
+                    title="Statement (PDF)"
+                    disabled={monthBusy !== null}
+                    onClick={() => void downloadMonthStatement(m.month)}
+                    className="flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,transform] duration-200 hover:bg-wash active:scale-[0.92] disabled:opacity-40 sm:h-9 sm:w-9"
+                  >
+                    {monthBusy === m.month ? (
+                      <PixelLoader />
+                    ) : (
+                      <FileText className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Download the ${m.label} ledger as a spreadsheet`}
+                    title="Ledger (CSV)"
+                    onClick={() => saveFile(api.ledgerCsvUrl(selectedId, m.month))}
+                    className="flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,transform] duration-200 hover:bg-wash active:scale-[0.92] sm:h-9 sm:w-9"
+                  >
+                    <Sheet className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-label="Ledger" className="mx-auto mt-20 max-w-[760px]">
         <LedgerTable

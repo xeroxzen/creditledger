@@ -367,3 +367,11 @@ p {
     background-color: var(--fresh);
   }
 }
+
+/* Inside the phone frames, text is set in the iPhone's own system face (San Francisco),
+   not the site's web font. Both variables are redefined so every class that reads them follows. */
+.ios {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui;
+  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui;
+  font-family: var(--font-sans), sans-serif;
+}

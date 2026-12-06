@@ -1,22 +1,22 @@
+# Every hook runs the tool version pinned in the repo's lockfiles, the same one
+# CI runs, so a commit that passes here passes the matching CI step.
+# There is no Prettier hook: the repo has no Prettier config and CI does not
+# check web formatting, so a hook would reformat files nobody else enforces.
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.4
-    hooks:
-      - id: ruff
-        args: [--fix]
-        files: ^apps/api/
-  - repo: https://github.com/psf/black
-    rev: 24.10.0
-    hooks:
-      - id: black
-        files: ^apps/api/
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v3.1.0
-    hooks:
-      - id: prettier
-        files: ^apps/web/.*\.(ts|tsx|js|jsx|json|css|md)$
   - repo: local
     hooks:
+      - id: ruff
+        name: ruff (apps/api)
+        entry: uv run --project apps/api ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        files: ^apps/api/
+      - id: black
+        name: black (apps/api)
+        entry: uv run --project apps/api black
+        language: system
+        types_or: [python, pyi]
+        files: ^apps/api/
       - id: eslint-web
         name: eslint (apps/web)
         entry: pnpm --filter @creditledger/web lint

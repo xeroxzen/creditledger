@@ -55,8 +55,12 @@ class LLMProvider(ABC):
         """Run a chat completion and return structured JSON output."""
 
     @abstractmethod
-    async def extract(self, text: str) -> ExtractionResult:
-        """Extract structured ledger transactions from a trader's text message."""
+    async def extract(self, text: str, earlier_text: str | None = None) -> ExtractionResult:
+        """Extract structured ledger transactions from a trader's text message.
+
+        `earlier_text` is set only when `text` answers a clarifying question: it is the
+        trader's earlier unclear message, and the two are read together as one message.
+        """
 
     @abstractmethod
     async def extract_audio(
