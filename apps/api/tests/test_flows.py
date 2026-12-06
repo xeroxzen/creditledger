@@ -321,6 +321,9 @@ class BrokeProvider(MockProvider):
     async def extract(self, text: str, earlier_text: str | None = None):  # type: ignore[no-untyped-def]
         raise LLMQuotaExhaustedError("402")
 
+    async def complete(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise LLMQuotaExhaustedError("402")
+
 
 async def test_commands_work_without_the_model_provider(
     client: AsyncClient, demo_phone: str
@@ -331,4 +334,6 @@ async def test_commands_work_without_the_model_provider(
     assert "Creditledger Help" in (await _send(client, demo_phone, "help"))["reply"]
     assert "$12" in (await _send(client, demo_phone, "today"))["reply"]
     assert (await _send(client, demo_phone, "statement"))["share_token"]
+    week = (await _send(client, demo_phone, "week"))["reply"]
+    assert week.startswith("Weekly") and "$12" in week
     assert "budget" in (await _send(client, demo_phone, "sold onions $5"))["reply"]

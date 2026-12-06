@@ -21,6 +21,7 @@ from models import Message, Statement, Trader, Transaction
 from prompts import load_prompt
 from schemas import ExtractionResult, WeeklyInsightsResult
 from services.commands import (
+    cashflow_lines,
     consent_prompt,
     deleted_message,
     format_money,
@@ -485,7 +486,19 @@ async def _process_incoming_message_inner(
         return OutgoingReply(reply_text=reply, trader_id=trader.id)
 
     if cmd == "week":
-        insights = await generate_weekly_insights(db, llm, trader)
+        try:
+            insights = await generate_weekly_insights(db, llm, trader)
+        except LLMProviderError as exc:
+            # Without the model the trader still gets the week's totals, just no advice.
+            logger.warning("Weekly insights unavailable, sending totals only: %s", exc)
+            week_res = await db.execute(
+                select(Transaction).where(
+                    Transaction.trader_id == trader.id,
+                    Transaction.occurred_at >= datetime.now(UTC) - timedelta(days=7),
+                )
+            )
+            week_txs = list(week_res.scalars().all())
+            insights = cashflow_lines(trader.language, _totals_by_currency(week_txs))
         reply = weekly_header(trader.language) + "\n" + "\n".join(f"• {line}" for line in insights)
         await _log_outbound(
             db, trader.id, incoming.channel, reply, trader.language, after=received_at
