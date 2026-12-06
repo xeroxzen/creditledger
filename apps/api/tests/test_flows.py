@@ -321,6 +321,9 @@ class BrokeProvider(MockProvider):
     async def extract(self, text: str, earlier_text: str | None = None):  # type: ignore[no-untyped-def]
         raise LLMQuotaExhaustedError("402")
 
+    async def complete(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise LLMQuotaExhaustedError("402")
+
 
 async def test_commands_work_without_the_model_provider(
     client: AsyncClient, demo_phone: str
