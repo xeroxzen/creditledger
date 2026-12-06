@@ -90,3 +90,41 @@ Changes this branch needs in files it does not own. None block the demo.
 - `delete my data` now answers with a confirmation prompt; the demo needs a second
   message `YES` to delete.
 - ESLint `out/` ignore: same issue as noted under feat/web-polish above.
+
+# Handoff from feat/ai-quality
+
+Live results: `apps/api/evals/RESULTS.md`. Text 51/51 on `gemini-3.6-flash` with prompt v2;
+`audio_direct` (the default) is the best voice pipeline in both full runs.
+
+## Blocking for the demo
+
+1. **The CAIMEx budget is exhausted (HTTP 402 on every call, 2026-12-05 ~21:50 UTC).** The
+   deployed app replies with the "budget exhausted" message until credits are added.
+2. **Redeploy `creditledger-api` after merging** to ship prompt v2 and audio normalisation.
+
+## submission/ (feat/submission)
+
+3. The docs quote #38's run (prompt v1, n=30): `devpost.md` line 38 "28/30 (93%)" and
+   `pitch.md` line 23 "about $0.003 per logged message ... 1,376 prompt and 518 completion
+   tokens". With v2 on 51 cases: text 51/51, $0.0032 per message (1,943 prompt, 454
+   completion tokens), about $0.41 per trader per month at 130 messages. Voice: audio_direct
+   88.9% on synthetic clips (84.4% in the earlier full run); say "synthetic" if quoted.
+
+## apps/api/tests
+
+4. Coverage for new code:
+   - `llm.audio.to_wav_16k_mono` on `evals/audio/tts/eval-01.ogg`: mono, 16000 Hz, 16-bit;
+     garbage raises `AudioNormalisationError`; `normalise_for_model` returns the original
+     bytes on failure.
+   - `caimex_audio_pipeline="stt"` transcribes then extracts and never sends `input_audio`;
+     an invalid value raises `ValueError`.
+   - `transcribe(..., model=...)` passes the override through.
+   - an empty model reply raises `LLMProviderError` (it used to read as "no transactions").
+
+## Demo / web
+
+5. **Safari voice notes (`audio/mp4`).** `llm/audio.py` pipes audio through ffmpeg stdin.
+   WebM/Opus and OGG decode from a pipe; MP4/M4A often do not. On failure the original bytes
+   are sent with a logged warning. Check one Safari recording against the live API.
+6. **Real voice notes.** Record a few Shona/Ndebele/English notes as
+   `apps/api/evals/audio/<case-id>.ogg` and rerun the eval with `--write-results`.

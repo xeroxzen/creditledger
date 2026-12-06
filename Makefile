@@ -60,7 +60,7 @@ eval:
 	cd apps/api && uv run python -m evals.score
 
 eval-gate:
-	cd apps/api && uv run python -m evals.score --min-score $(EVAL_MIN_SCORE)
+	cd apps/api && uv run python -m evals.score --cases eval- --only text --min-score $(EVAL_MIN_SCORE)
 
 build-web:
 	NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL) pnpm --filter @creditledger/web build

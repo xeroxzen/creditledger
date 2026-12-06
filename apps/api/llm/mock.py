@@ -383,7 +383,14 @@ class MockProvider(LLMProvider):
             path_used="audio_direct",
         )
 
-    async def transcribe(self, audio_bytes: bytes, content_type: str = "audio/ogg") -> str:
+    async def extract_audio_direct(
+        self, audio_bytes: bytes, content_type: str = "audio/ogg"
+    ) -> ExtractionResult:
+        return (await self.extract_audio(audio_bytes, content_type)).extraction
+
+    async def transcribe(
+        self, audio_bytes: bytes, content_type: str = "audio/ogg", model: str | None = None
+    ) -> str:
         # Support tagged audio payloads for eval comparisons (e.g., b"VOICE:ndatengesa madomasi $12")
         if audio_bytes.startswith(b"VOICE:"):
             return audio_bytes[6:].decode("utf-8", errors="ignore").strip()
