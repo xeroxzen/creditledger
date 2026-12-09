@@ -26,7 +26,7 @@ Creditledger is a bookkeeper that lives in WhatsApp.
   - `languages-lab-stt-large-1.3` on `/v1/audio/transcriptions` as the fallback for voice notes.
   - `gemini-3.5-flash-lite` as the fallback model.
   - `/v1/moderations` on every inbound message.
-- **Prompts** are versioned files (`extract_transactions_v1.md`, `weekly_insight_v1.md`), and every model output is validated with Pydantic before it reaches the database.
+- **Prompts** are versioned files (`extract_transactions_v2.md`, `weekly_insight_v1.md`), and every model output is validated with Pydantic before it reaches the database.
 - **Evals:** a multilingual extraction set (English, Shona, Ndebele, code-switched, ambiguous cases) scored by `make eval`. CI runs it on every PR with a mock provider.
 - **Frontend:** Next.js static export on Cloudflare Pages, with Tailwind and Recharts.
 - **PDF:** generated server-side and covered by content tests.
@@ -35,13 +35,13 @@ Creditledger is a bookkeeper that lives in WhatsApp.
 
 | Metric | Value |
 | :--- | :--- |
-| Extraction accuracy, text (CAIMEx) | 28/30 (93%) on `gemini-3.6-flash`, one run |
-| Extraction accuracy, voice notes | Not measured yet: the eval set has no recorded clips |
-| Clarification precision on ambiguous inputs | 3/3 (asked exactly when it should, recall 3/3) |
-| Median latency per message | 3.6 s (p90 4.5 s), extraction call only |
-| Eval cases (languages) | 30: 15 English, 7 Shona, 4 Ndebele, 4 code-switched; 3 of them ambiguous |
+| Extraction accuracy, text (CAIMEx) | 51/51 on `gemini-3.6-flash`, one run |
+| Extraction accuracy, voice notes | 40/45 (89%) sending audio straight to `gemini-3.6-flash`, on synthetic speech clips. Transcribe-then-extract with `languages-lab-stt-large-1.3` scored 22/45 |
+| Clarification on ambiguous inputs | Asked in all 8 cases that need a question, and in none of the others |
+| Median latency per message | 3.3 s text (p90 3.9 s), 4.6 s voice (p90 6.4 s), extraction call only |
+| Eval cases (languages) | 51: 26 English, 12 Shona, 7 Ndebele, 6 code-switched |
 
-Full breakdown and failures: [`apps/api/evals/RESULTS.md`](../apps/api/evals/RESULTS.md). The set is small, so read these as a sanity check rather than a benchmark.
+Full breakdown and failures: [`apps/api/evals/RESULTS.md`](../apps/api/evals/RESULTS.md). The set is small and one run, so read these as a sanity check rather than a benchmark. The voice clips are text-to-speech; 14 human voice notes are in the repo and still to be scored.
 
 ## Safety
 
@@ -62,7 +62,7 @@ Full details are in [SAFETY.md](../SAFETY.md).
 - **PIN detection without false positives.** "Sold 4 for $12" must be recorded, while "pin yangu ndi 48 29" must be blocked. The rules were rewritten several times against test cases.
 - **Voice latency.** Transcribing and then extracting took two round trips. Sending the audio directly to an audio-capable model takes one, and we kept STT as a fallback.
 - **Structured output on CAIMEx.** The Gemini models rejected `response_format: json_schema` with a 400, and the fallback model answered in prose. We moved to `json_object` mode with the schema in the prompt, and kept strict Pydantic validation on every reply.
-- **The eval caught a silent regression.** Our first live run scored 16/30: the schema was sent as a second system message, and CAIMEx's Gemini then ignored the main prompt, so "madomasi" was stored as "madomasi" instead of "tomatoes". Nothing errored. Folding the schema into the one system message brought it to 28/30.
+- **The eval caught a silent regression.** Our first live run scored 16/30: the schema was sent as a second system message, and CAIMEx's Gemini then ignored the main prompt, so "madomasi" was stored as "madomasi" instead of "tomatoes". Nothing errored. Folding the schema into the one system message brought it to 28/30, and later prompt work to 51/51 on a larger set.
 - **Budget limits.** We map CAIMEx `402` and `429` errors to a clear message for the trader instead of a crash.
 
 ## Accomplishments that we're proud of
