@@ -9,8 +9,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
 
     # Read a trader's answer to a clarifying question together with the message it asked
-    # about. Off until the follow-up cases and the text eval have been run on live CAIMEx.
-    clarification_follow_up: bool = False
+    # about. Set CLARIFICATION_FOLLOW_UP=false to go back to reading each message alone.
+    clarification_follow_up: bool = True
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
